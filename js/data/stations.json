@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-28T12:02:25.031Z",
+  "generated": "2026-11-29T23:38:16.947Z",
   "labs": {
     "digestion-lab": {
       "name": "Digestion Lab",
@@ -682,7 +682,7 @@
           "id": "drawing",
           "name": "Drawing what you see",
           "questions": 9,
-          "sig": "9:1tczwll",
+          "sig": "9:1whhkqn",
           "syl": "AO3.2|AO3.2|AO3.2|AO3.2|AO3.2|2.2.1,2.2.2|2.2.1,2.2.2|AO3.2|AO3.2"
         },
         {

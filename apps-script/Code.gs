@@ -64,7 +64,7 @@ var SHEET_ID = 'PASTE_YOUR_SHEET_ID_HERE';
 /* What edition of this script is deployed: shown by the health check (open the /exec address in
    a browser). Change the date when the script changes in a way a teacher should be able to
    confirm has reached the deployment. */
-var SCRIPT_EDITION = '28 Nov 2026 — the Variation Lab (90 questions)';
+var SCRIPT_EDITION = '30 Nov 2026 — a pupil’s own year with their progress';
 
 /* Sign-in — needed for ANY work to be recorded. The OAuth Client ID from Google Cloud: the SAME
    string as `googleClientId` in every lab's js/config.js. It ends .apps.googleusercontent.com. To
@@ -4312,6 +4312,10 @@ function _ownProgress_(d) {
      acc: the teacher's accommodation for THIS pupil (8 Oct 2026), only when it is on */
   var ans = { ok: true, name: who.name || '', labs: out, homework: _ownHomework_(who.email, me.cls) };
   if (me.acc) ans.acc = 1;
+  /* year: the pupil's own year group as a number, 9 for 9A (30 Nov 2026). A lab may show a part to some years only: the Cells
+     Lab's photograph to draw from, August to November (js/views/micro.js LabYear). Nothing for a class that names no year. */
+  var yr = _classCohort_(me.cls), yn = yr && yr.yearGroup ? Number(String(yr.yearGroup).replace(/\D/g, '')) : 0;
+  if (yn) ans.year = yn;
   return _json_(ans);
 }
 
