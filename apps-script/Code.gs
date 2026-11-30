@@ -64,7 +64,7 @@ var SHEET_ID = 'PASTE_YOUR_SHEET_ID_HERE';
 /* What edition of this script is deployed: shown by the health check (open the /exec address in
    a browser). Change the date when the script changes in a way a teacher should be able to
    confirm has reached the deployment. */
-var SCRIPT_EDITION = '30 Nov 2026 — a pupil’s own year with their progress';
+var SCRIPT_EDITION = '30 Nov 2026 — new practice questions in six labs';
 
 /* Sign-in — needed for ANY work to be recorded. The OAuth Client ID from Google Cloud: the SAME
    string as `googleClientId` in every lab's js/config.js. It ends .apps.googleusercontent.com. To
@@ -187,21 +187,21 @@ var HUB_URL           = '';
 var LABS = [
   { id:'classification-lab',  name:'Classification',   topic:'1 · Characteristics and classification', questions:64 },
   { id:'cells-lab',           name:'Cells',            topic:'2 · Organisation of the organism',   questions:131 },
-  { id:'membrane-lab',        name:'In and out of cells', topic:'3 · Movement into and out of cells', questions:94 },
-  { id:'molecules-lab',       name:'Molecules',        topic:'4 · Biological molecules',           questions:70 },
-  { id:'enzymes-lab',         name:'Enzymes',          topic:'5 · Enzymes',                        questions:48 },
+  { id:'membrane-lab',        name:'In and out of cells', topic:'3 · Movement into and out of cells', questions:99 },
+  { id:'molecules-lab',       name:'Molecules',        topic:'4 · Biological molecules',           questions:65 },
+  { id:'enzymes-lab',         name:'Enzymes',          topic:'5 · Enzymes',                        questions:52 },
   { id:'digestion-lab',       name:'Digestion',        topic:'7 · Human nutrition',                questions:123 },
   { id:'circulation-lab',     name:'Circulation',      topic:'9 · Transport in animals',           questions:122 },
   { id:'immunity-lab',        name:'Immunity',         topic:'10 · Diseases and immunity',         questions:59 },
-  { id:'gas-exchange-lab',    name:'Gas exchange',     topic:'11 · Gas exchange in humans',        questions:61 },
-  { id:'respiration-lab',     name:'Respiration',      topic:'12 · Respiration',                   questions:79 },
+  { id:'gas-exchange-lab',    name:'Gas exchange',     topic:'11 · Gas exchange in humans',        questions:68 },
+  { id:'respiration-lab',     name:'Respiration',      topic:'12 · Respiration',                   questions:85 },
   { id:'excretion-lab',       name:'Excretion',        topic:'13 · Excretion in humans',           questions:0 },
   { id:'coordination-lab',    name:'Coordination',     topic:'14 · Coordination and response',     questions:0 },
   { id:'drugs-lab',           name:'Drugs & AMR',      topic:'15 · Drugs',                         questions:0 },
   { id:'reproduction-lab',    name:'Reproduction',     topic:'16 · Reproduction',                  questions:0 },
   { id:'plants-lab',          name:'Plants',           topic:'6 · Plants: 6, 8, 14.5, 16.3, 18.2', questions:116 },
   { id:'inheritance-lab',     name:'Inheritance',      topic:'17 · Inheritance',                   questions:100 },
-  { id:'variation-lab',       name:'Variation',        topic:'18 · Variation and selection',       questions:90 },
+  { id:'variation-lab',       name:'Variation',        topic:'18 · Variation and selection',       questions:104 },
   { id:'ecology-lab',         name:'Ecology',          topic:'19 · Organisms and their environment', questions:0 },
   { id:'human-influences-lab', name:'Human influences', topic:'20 · Human influences on ecosystems', questions:0 },
   { id:'biotechnology-lab',   name:'Biotechnology',    topic:'21 · Biotechnology and genetic modification', questions:0 }
