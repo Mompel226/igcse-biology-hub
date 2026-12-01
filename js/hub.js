@@ -1025,6 +1025,12 @@
     return d ? d.accent : 'var(--cyan)';
   }
 
+  /* The topic by its syllabus name and number (Daniel, 2 Dec 2026), from the register. Never `short`: that is
+     the lab's tab in the records spreadsheet. A topic that already names its numbers (Plants) gets none. */
+  function topicName(l) {
+    return (l.topicNo && !/\d/.test(l.topic) ? '<b>' + esc(l.topicNo) + '</b> ' : '') + esc(l.topic || l.short);
+  }
+
   function showProgress() {
     var sec = document.getElementById('prog');
     if (!sec || !P || !LABS.length) return;
@@ -1046,7 +1052,7 @@
           var p = res.byLab[l.id];
           var on = p.started || p.handedIn;
           return '<li class="plab' + (on ? '' : ' plab--cold') + '">' +
-            '<a href="' + l.url + '"><span class="plab__name">' + esc(l.short) + '</span>' +
+            '<a href="' + l.url + '"><span class="plab__name">' + topicName(l) + '</span>' +
             '<span class="plab__n">' + (on ? P.pct(p) + '%<small> · ' + p.done + ' of ' + p.total + '</small>'
                                           : 'not started') + '</span></a>' +
             (p.handedIn ? '<span class="plab__in">in the records</span>' : '') + '</li>';
