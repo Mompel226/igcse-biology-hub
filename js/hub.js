@@ -1716,6 +1716,7 @@
                                                           assessments: t ? t.assessments : null,
                                                           unfinished: t ? t.unfinished : 0,
                                                           practice: t ? !!t.practice : false,
+                                                          onList: t ? !!t.onList : false,
                                                           testOnly: t ? !!t.testOnly : false,
                                                           myAssessments: t ? t.url : '',
                                                           at: Date.now() })); } catch (e) {}
@@ -1736,19 +1737,23 @@
        reflections are also said apart: an assessment done, a reflection not. An answer from a
        labs script that predates the two numbers has only `count` (= reflections), and then
        only that is said. `practice`: they have lab or Bio English practice in the records, which
-       My assessments shows too (Sept 2026), so the door opens for it before any reflection. */
+       My assessments shows too (Sept 2026), so the door opens for it before any reflection. `onList`: they are on the
+       class list (the labs script's Students tab), so the door opens with nothing on it yet: a pupil who joined late, or a
+       Year 9 before their first test, still reaches their homework and the topics on My assessments (2 Dec 2026, Daniel). */
     function tally(j) {
       var n = function (v) { return (typeof v === 'number' && v >= 0) ? v : null; };
       var reflected = n(j.reflected) !== null ? j.reflected : (n(j.count) || 0);
       return { reflected: reflected, assessments: n(j.assessments),
                unfinished: n(j.unfinished) !== null ? j.unfinished : (n(j.incomplete) || 0),
-               practice: !!j.practice, testOnly: !!j.testOnly, url: newest(j.myAssessments) };
+               practice: !!j.practice, onList: !!j.onList, testOnly: !!j.testOnly, url: newest(j.myAssessments) };
     }
-    /* anything on My assessments to see: a reflection, finished or not, or practice */
-    function worthOpening(t) { return !!(t.reflected || t.unfinished || t.practice); }
-    /* on the corner card and the door, one line: "3 of 7 reflected · 1 unfinished", or "your practice" before any reflection */
+    /* a door worth opening: a reflection, finished or not, practice, or a place on the class list (homework, topics) */
+    function worthOpening(t) { return !!(t.reflected || t.unfinished || t.practice || t.onList); }
+    /* on the corner card and the door, one line: "3 of 7 reflected · 1 unfinished", "your practice" before any reflection,
+       "no assessments yet" with neither and no test they could reflect on */
     function cardLine(t) {
       if (!t.reflected && !t.unfinished && t.practice) return 'your practice';
+      if (!t.reflected && !t.unfinished && !t.assessments) return 'no assessments yet';   /* a held result: "0 of 1 reflected" */
       var bits = [t.assessments !== null ? t.reflected + ' of ' + t.assessments + ' reflected'
                                          : t.reflected + ' reflected'];
       if (t.unfinished) bits.push(t.unfinished + ' unfinished');
@@ -1841,14 +1846,14 @@
 
       var t = tally(j);
       if (!worthOpening(t)) {
-        /* On the list, nothing recorded yet — a new student, or one who has not sat a test or
-           practised in a lab. Not an error, and not worth a link to an empty page. */
+        /* Not on the class list and nothing recorded (a pupil on the list gets the door, above: 2 Dec 2026), or a labs
+           script from before `onList`. Not an error, and not worth a link to an empty page. */
         mineShut(who);
         /* a colleague from another department (Quiz Hall, 10 Nov 2026) is on no list here: not a pupil's words, and the
            way to the apps */
         asButton(lbl, teacher ? 'Test mode · no test reflections yet'
                               : staffAddress(who) ? 'Signed in · your apps are under Apps, top right'
-                              : 'Your assessments start at your first reflection', true);
+                              : 'Not on the class list yet · ask your teacher to add you', true);   /* §40.297: My assessments says the same */
         return;
       }
       mineOpen(who, t, instant);

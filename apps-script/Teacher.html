@@ -45,6 +45,7 @@
   --rf:#4ADE80;--rm:#FBBF24;--rt:#FB7185;--rf-bg:rgba(74,222,128,.32);--rm-bg:rgba(251,191,36,.32);--rt-bg:rgba(251,113,133,.32);
   --rf-ink:#BBF7D0;--rm-ink:#FDE68A;--rt-ink:#FECDD3;--ph1:#EF4444;--ph7:#22C55E;--ph14:#6366F1;--sqtxt:#0A141C;
   --ro:#FB923C;--rb:#60A5FA;   /* 📈 who to follow up: tried with none right (orange), finished with under half right (blue) */
+  --rh:#A78BFA;                /* … needs help: three rounds under 80% (violet; §hw80, 4 Dec 2026) */
   --hubb:#4FC3F7;--hubb-hi:#7DD3FC;--hubb-ink:#06212A;   /* ← Back to Biology Hub, a button (18 Nov 2026) */
   --accent:#4FC3F7;
   --serif:Fraunces,Georgia,serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
@@ -67,7 +68,7 @@
   --hb:70% 91%;--hd:55% 40%;--hf:70% 25%;
   --rf:#16A34A;--rm:#F59E0B;--rt:#E11D48;--rf-bg:#BBF7D0;--rm-bg:#FDE68A;--rt-bg:#FECDD3;
   --rf-ink:#166534;--rm-ink:#92400E;--rt-ink:#9F1239;--ph1:#EF4444;--ph7:#22C55E;--ph14:#6366F1;--sqtxt:#0A141C;
-  --ro:#EA580C;--rb:#2563EB;
+  --ro:#EA580C;--rb:#2563EB;--rh:#7C3AED;
   --hubb:#0369A1;--hubb-hi:#075985;--hubb-ink:#FFFFFF;
 }
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -502,6 +503,9 @@ details[open]>summary .chev{transform:rotate(90deg)}
 .st-pill.done{color:var(--good-ink);border-color:var(--good-edge);background:var(--good-bg)}
 .st-pill.partly{color:var(--warn-ink);border-color:var(--warn-edge);background:var(--warn-bg)}
 .st-pill.tried{color:var(--warn-ink);border-color:var(--warn-edge);border-style:dashed}
+/* §hw80 (4 Dec 2026): three rounds under 80% in a station; and nothing to answer until the next round opens */
+.st-pill.help{color:var(--rh);border-color:var(--rh);background:color-mix(in srgb,var(--rh) 12%,transparent)}
+.st-pill.wait{color:var(--mute);border-style:dashed}
 .acts{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
 .gone{margin-top:9px;font-size:12.5px;color:var(--warn-ink)}
 .churn{font:500 10.5px/1 var(--mono);color:var(--warn);margin-left:8px}
@@ -720,6 +724,13 @@ td.prtest .prshow{display:table;margin:5px auto 0}   /* under the score, so the 
 .ha-mk{font:500 11px/1.3 var(--mono);color:var(--dim);margin-top:5px;font-variant-numeric:tabular-nums}
 .ha-grp{margin:18px 0 0}
 .ha-grph{font:600 10px/1.3 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--mute);margin:0 0 8px;display:flex;gap:8px;align-items:baseline}
+.ha-gt{display:flex;gap:8px;align-items:baseline}
+/* a group's heading is a button that minimises and expands its list (3 Dec 2026, Daniel) */
+button.ha-grph{width:100%;background:none;border:0;border-radius:6px;padding:5px 0;cursor:pointer;text-align:left}
+button.ha-grph:hover{color:var(--chalk)}
+button.ha-grph:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ha-fi{font:400 15px/1 var(--serif);min-width:13px;color:var(--dim);align-self:center}
+.ha-fw{margin-left:auto;color:var(--accent);letter-spacing:.08em}
 .ha-b{border-top:1px solid var(--line);padding:14px 15px 16px;display:flex;flex-direction:column;gap:14px}
 .ha-box{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--cardhi);min-width:0}
 .ha-bh{display:flex;justify-content:space-between;gap:10px;align-items:flex-end;flex-wrap:wrap}
@@ -814,7 +825,7 @@ td.prtest .prshow{display:table;margin:5px auto 0}   /* under the score, so the 
    part way yellow, finished with under half right first time blue; the grid marks the chosen group's pupils in its colour */
 .ha-fug{border:1px solid var(--line);border-left:5px solid var(--gc,var(--line2));border-radius:10px;padding:9px 12px;cursor:pointer;
   background:color-mix(in srgb,var(--gc,var(--line2)) 9%,var(--card))}
-.ha-fug.g-none,.ha-pg.g-none{--gc:var(--rt)}.ha-fug.g-tried,.ha-pg.g-tried{--gc:var(--ro)}.ha-fug.g-partly,.ha-pg.g-partly{--gc:var(--rm)}.ha-fug.g-low,.ha-pg.g-low{--gc:var(--rb)}
+.ha-fug.g-help,.ha-pg.g-help{--gc:var(--rh)}.ha-fug.g-wait,.ha-pg.g-wait{--gc:var(--mute)}.ha-fug.g-none,.ha-pg.g-none{--gc:var(--rt)}.ha-fug.g-tried,.ha-pg.g-tried{--gc:var(--ro)}.ha-fug.g-partly,.ha-pg.g-partly{--gc:var(--rm)}.ha-fug.g-low,.ha-pg.g-low{--gc:var(--rb)}
 .ha-fugh i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--gc);margin-right:7px}
 .ha-pg[class*="g-"] tbody tr:not(.dim) .ha-nm{box-shadow:inset 4px 0 0 var(--gc)}
 .ha-fug.on{border-color:var(--gc);border-left-color:var(--gc);box-shadow:inset 0 0 0 1px var(--gc)}
@@ -831,8 +842,13 @@ td.prtest .prshow{display:table;margin:5px auto 0}   /* under the score, so the 
 .ha-pg thead th.ha-sec{white-space:normal;min-width:70px;max-width:112px}
 .ha-pg .ha-nm{text-align:left;position:sticky;left:0;background:var(--card);z-index:1;min-width:150px;font-weight:400}
 .ha-pg thead .ha-nm{z-index:3}
-.ha-pg tbody tr:hover td,.ha-pg tbody tr:hover th{background:var(--hover)}
-.ha-pg tbody tr.dim td,.ha-pg tbody tr.dim th{opacity:.32}
+.ha-pg tbody tr:hover td{background:var(--hover)}
+/* The pinned name is never see-through (3 Dec 2026, Daniel: on the grey row, scrolled sideways, the name was covered by the
+   cells that scroll under it). The row's grey (--hover) is see-through, so on the name it is laid over the card's own colour:
+   the same grey to the eye, with nothing showing through. A faded row fades the name's words, never the cell. */
+.ha-pg tbody tr:hover .ha-nm{background-image:linear-gradient(var(--hover),var(--hover))}
+.ha-pg tbody tr.dim td,.ha-pg tbody tr.dim .ha-nm>*{opacity:.32}
+.ha-pg tbody tr.dim .ha-nm{border-bottom-color:color-mix(in srgb,var(--line) 32%,transparent)}
 .ha-nm button{font:600 13px/1.2 var(--sans);color:var(--chalk);background:none;border:0;padding:0;cursor:pointer;text-align:left}
 .ha-nm button:hover{text-decoration:underline}
 .ha-nm small{color:var(--mute);font:500 10px/1 var(--mono);margin-left:6px}
@@ -843,7 +859,7 @@ td.prtest .prshow{display:table;margin:5px auto 0}   /* under the score, so the 
 .ha-mark{display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;border-radius:6px;font:600 14px/1 var(--mono);cursor:help}
 .ha-mark.hi{color:var(--rf-ink);background:var(--rf-bg)}.ha-mark.mid{color:var(--rm-ink);background:var(--rm-bg)}
 .ha-mark.lo{color:var(--rt-ink);background:var(--rt-bg)}.ha-mark.no{color:var(--mute);background:var(--track)}
-.ha-pre{font-size:10px;margin-left:3px}
+.ha-pre,.ha-rnd{font-size:10px;margin-left:3px}
 .ha-key{flex:none;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute);margin-top:10px;align-items:center}
 .ha-key .ha-mark{width:22px;height:19px;font-size:12px;cursor:default}
 .ha-gcard .fld{flex:0 0 220px}
@@ -1031,7 +1047,7 @@ var BOOT = __BOOT__;
       lede:'Lab reports: how far each student has got with the parts of the Write-Up Lab, red pens and questions together.',
       note:'Each cell is the share of a part finished (red-pen mistakes found and questions answered), as homework counts it. It is their best ever: when a part is rewritten, what they did on the earlier version still counts.' },
     hwanalysis:{ label:'Homework analysis', accent:'#A3E635', accentL:'#4D7C0F', h1:'Homework <em>analysis</em>',
-      lede:'How each homework went: the questions to go over again, and the pupils to talk to.',
+      lede:'How each homework went: the pupils to talk to, how each pupil did, and the questions to go over again.',
       note:'A question’s words come from the lab’s own page, as the pupils see it, when you open a homework; Bio English’s without the answers. The words are read again after an hour, so a question rewritten since shows its new words only where its fingerprint still matches.' },
     habits:{ label:'Homework habits', accent:'#A78BFA', accentL:'#6D28D9', h1:'Homework <em>habits</em>',
       lede:'When each pupil finishes their homework, against the time it was set and its due time, and the habit their last six show.',
@@ -3022,6 +3038,17 @@ var BOOT = __BOOT__;
       if(st.bad) return '“'+String(r.startTime).trim()+'” is not a time yet. Type it like 08:30, or 8:30 am: Set homework waits until it is a time, or empty.';
       if(!r.start) return st.ok?'A start time needs a start date.':'No start date: this class gets it at once, when you press Set homework.';
       return st.ok?(String(r.startTime).trim()===st.hm?'':'Starts at '+st.hm+' that day.'):'No start time typed: pupils get it at 08:00 that day.'; }
+    /* §hw80 (4 Dec 2026): a station is done at 80% right at the first try, the next round opens at 06:00 the next day, and
+       a pupil may need three: said in the row when its dates leave time for fewer (the day it is set or starts counts as
+       round 1) */
+    function roundsNote(r){ if(!r.due) return '';
+      var a=(hState.later&&r.start)?r.start:hwToday(), d0=Date.parse(a+'T00:00:00Z'), d1=Date.parse(r.due+'T00:00:00Z');
+      if(isNaN(d0)||isNaN(d1)||d1<d0) return '';
+      var n=Math.round((d1-d0)/864e5)+1;
+      if(n>=3) return '';
+      return 'These dates leave time for '+(n===1?'1 round':'2 rounds')+'. A station is done at 80% right at the first try; under 80% the next round opens at 06:00 the next day, and a pupil may need three rounds.'; }
+    function hwToday(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+    function roundsSay(k){ var r=hState.rows[k], n=$('hrn'+k); if(!r||!n) return; var w=roundsNote(r); n.textContent=w; n.hidden=!w; }
     function timesBad(){ return hState.rows.some(function(r){ return hmRead(r.time).bad||(hState.later&&hmRead(r.startTime).bad); }); }
     var TOPIC_MANY='Each class has its own topic box, with that class’s own Classroom topics. A new name is made in that class only. Leave a box empty to post with no topic.';
     function topicBox(){
@@ -3074,6 +3101,7 @@ var BOOT = __BOOT__;
              19 Nov 2026 also what a time typed another way was read as ("Due at 15:30"), or that it is not a time. */
           '<div class="tmsg'+(hmRead(r.time).bad?' is-bad':'')+'" id="hth'+i+'" style="flex:1 1 100%"'+(tw?'':' hidden')+'>'+esc(tw)+'</div>'+
           (tpc?'<div class="tmsg" id="htn'+i+'" style="flex:1 1 100%"'+(note?'':' hidden')+'>'+esc(note)+'</div>':'')+
+          '<div class="tmsg" id="hrn'+i+'" style="flex:1 1 100%"'+(roundsNote(r)?'':' hidden')+'>'+esc(roundsNote(r))+'</div>'+
           (r.some?pupBox(r,i):'')+
           '</div>'; }).join('');
       /* Some pupils: the pupils of the row's class, to tick. What they get is said where they are ticked. */
@@ -3134,6 +3162,9 @@ var BOOT = __BOOT__;
         var cl={}; h.pupils.forEach(function(x){ if(x.cls) cl[x.cls]=1; });
         var ks=Object.keys(cl).sort(cmpClass), n=h.pupils.length;
         return n+' chosen pupil'+(n===1?'':'s')+(ks.length?' in '+ks.join(', '):''); }
+      /* §hw80: what "done" means for this homework, in its opened card (the rule it was set with stays its rule) */
+      var HW80_SAYS='✅ Done, in a lab station: every question tried and at least 80% right at the first try of one round. Under 80%: another round, which opens at 06:00 the next day. After three rounds under 80% the pupil needs help (they can still do another round).';
+      var HW80_OLD='✅ Set before 4 Dec 2026, so done is its older rule: every question right, in any round. A station with a round at 80% right at the first try counts as done too.';
       function card(h){
         var n=h.pupils.length, d=h.tally.done, pa=h.tally.partly, tr=h.tally.tried||0, z=h.tally.none, op=!!hState.expand[h.id], rm=h.remind||null;
         var hid=!!(h.overdue&&h.hidden);    /* hidden from the list (7 Oct 2026); a hidden row due again later is listed as ever */
@@ -3145,7 +3176,9 @@ var BOOT = __BOOT__;
           '<div class="hw__m"><div class="hw__t">'+esc(h.title)+'</div><div class="hw__s">'+esc(whoOf(h))+' · '+esc(h.what)+
           (h.teacher&&h.teacher!==BOOT.email?' · set by '+esc(h.teacher):'')+churn+'</div>'+
           (h.waiting?'<div class="hw__r">🗓 Starts '+esc(h.startText)+': pupils do not see it yet</div>':'')+
-          (rm&&rm.says?'<div class="hw__r'+(rm.bad?' bad':'')+'">🔔 '+esc(rm.says)+'</div>':'')+'</div>'+
+          (rm&&rm.says?'<div class="hw__r'+(rm.bad?' bad':'')+'">🔔 '+esc(rm.says)+'</div>':'')+
+          /* §hw80: three rounds under 80% in a station: the pupils to talk to first (their names are on Homework analysis) */
+          (h.tally.help?'<div class="hw__r bad">🙋 '+h.tally.help+(h.tally.help===1?' pupil needs':' pupils need')+' help: three rounds under 80%</div>':'')+'</div>'+
           '<div class="bars" data-tip="'+d+' done, '+pa+' part way, '+tr+' tried (none right yet), '+z+' not started"><i class="d" style="width:'+(100*d/w)+'%"></i>'+
           '<i class="p" style="width:'+(100*pa/w)+'%"></i><i class="t" style="width:'+(100*tr/w)+'%"></i><i class="z" style="width:'+(n?100*z/w:100)+'%"></i></div>'+
           '<div class="hw__k">'+(n? d+' of '+n+' done' : 'nobody left')+'</div>'+
@@ -3162,6 +3195,7 @@ var BOOT = __BOOT__;
             (h.start?'<div class="hwrem">🗓 '+(h.waiting?'Pupils get it on '+esc(h.startText)+'. Until then they see nothing, in Google Classroom or in the labs. If you remove it here before then, its scheduled Classroom post is removed too.'
               :'Pupils got it on '+esc(h.startText)+' (it was set for a later date).')+'</div>':'')+
             (rm&&rm.plan?'<div class="hwrem">🔔 '+esc(rm.plan)+'</div>':'')+
+            '<div class="hwrem">'+(h.rule?HW80_SAYS:HW80_OLD)+'</div>'+
             '<div class="acts"><button class="act" data-again="'+esc(h.id)+'">Set again</button>'+
             (hid?'':'<button class="act" data-duechg="'+esc(h.id)+'" aria-expanded="'+(hState.editDue===h.id?'true':'false')+'">Change the due date</button>')+
             (rm&&rm.can?'<button class="act" data-remind="'+esc(h.id)+'" data-on="'+(rm.on?'0':'1')+'">'+(rm.on?'Switch reminders off':'Switch reminders on')+'</button>':'')+
@@ -3302,7 +3336,7 @@ var BOOT = __BOOT__;
       document.querySelectorAll('[data-cls]').forEach(function(sel){ sel.addEventListener('change', function(){
         var r=hState.rows[+sel.getAttribute('data-cls')]; r.cls=sel.value; r.pick={}; paint(); }); });
       document.querySelectorAll('[data-due]').forEach(function(i){ i.addEventListener('input', function(){
-        hState.rows[+i.getAttribute('data-due')].due=i.value;
+        hState.rows[+i.getAttribute('data-due')].due=i.value; roundsSay(+i.getAttribute('data-due'));
         var g=$('hset'); if(g) g.disabled=!(picked().any&&ready()); }); });
       /* Who: Whole class or Some pupils; the ticks are kept while the class stays the same */
       document.querySelectorAll('[data-who]').forEach(function(b){ b.addEventListener('click', function(){
@@ -3335,7 +3369,7 @@ var BOOT = __BOOT__;
       var startSay=function(k, firm){ var n=$('hsn'+k); if(n){ var r=hState.rows[k], w=startNote(r), bad=!!hmRead(r.startTime).bad;
         n.textContent=w; n.hidden=!w; if(firm||!bad) n.classList.toggle('is-bad', bad); } };
       document.querySelectorAll('[data-start]').forEach(function(i){ i.addEventListener('input', function(){
-        var k=+i.getAttribute('data-start'); hState.rows[k].start=i.value; startSay(k); }); });
+        var k=+i.getAttribute('data-start'); hState.rows[k].start=i.value; startSay(k); roundsSay(k); }); });
       document.querySelectorAll('[data-stime]').forEach(function(i){ var k=+i.getAttribute('data-stime');
         i.addEventListener('input', function(){ hState.rows[k].startTime=i.value; hmLive(i); startSay(k); sayReady(); });
         i.addEventListener('blur', function(){ hmTidy(i); startSay(k, true); }); });
@@ -4061,7 +4095,7 @@ var BOOT = __BOOT__;
      drop"), its words read on demand: a lab's activities from its own page (uiData('acts')), a Bio English set's questions
      without the answers (uiData('enacts')). Its colours are its own three (Daniel, on the plan: the green, brown and red
      "are very hard to differentiate"): --rf right first time, --rm right after more checks, --rt not right. */
-  var haState = { cls:'all', whose:null, when:'all', q:'', open:null, secF:{}, more:{}, sel:{}, fu:{}, sort:'follow', ans:false }, haTimer = null, haD = null;
+  var haState = { cls:'all', whose:null, when:'all', q:'', open:null, fold:{}, secF:{}, more:{}, sel:{}, fu:{}, sort:'follow', ans:false }, haTimer = null, haD = null;
   var HA_ACT = {}, HA_WAIT = {}, HA_WHY = {};
   var HA_KIND = { mcq:'Multiple choice', blank:'Fill the gaps', sort:'Sort into groups', order:'Put in order', match:'Match the pairs', drag:'Drag & drop',
                   grid:'Tick the table', hotspot:'Click on the picture', ph:'Set the pH',
@@ -4301,9 +4335,13 @@ var BOOT = __BOOT__;
   function haGroups(h){
     var P = h.pupils.map(function(p, i){ return { p:p, i:i, f:haFirst(h, p) }; }), open = !h.overdue, out = [];
     function grp(key, label, cls, tip, pick){ var L=P.filter(pick); if (L.length) out.push({ key:key, label:label, cls:cls, tip:tip, L:L }); }
-    grp('none', open?'Not started yet':'Did not start', 'lo', 'Nothing checked at any part of it.', function(x){ return x.p.state==='none'; });
-    grp('tried', open?'Tried, none right yet':'Tried, none right', 'lo', 'Answers checked, none right.', function(x){ return x.p.state==='tried'; });
-    grp('partly', open?'Part way':'Did not finish', 'mid', 'Some of it done, not all.', function(x){ return x.p.state==='partly'; });
+    /* §hw80 (4 Dec 2026): needs help first (three rounds under 80% in a station); a pupil who waits for a round to open is in
+       a group of their own, never in "part way" too */
+    grp('help', 'Needs help: three rounds under 80%', 'lo', 'Three rounds in a station, each under 80% right at the first try. They can do another round, from 06:00 the next day.', function(x){ return x.p.v==='help'; });
+    grp('none', open?'Not started yet':'Did not start', 'lo', 'Nothing checked at any part of it.', function(x){ return x.p.state==='none' && !x.p.v; });
+    grp('tried', open?'Tried, none right yet':'Tried, none right', 'lo', 'Answers checked, none right.', function(x){ return x.p.state==='tried' && !x.p.v; });
+    grp('partly', open?'Part way':'Did not finish', 'mid', 'Some of it done, not all.', function(x){ return x.p.state==='partly' && !x.p.v; });
+    grp('wait', open?'Waiting for their next round':'Under 80%, the next round not done', 'mid', 'Their last round was under 80% right at the first try. Their next round opens at 06:00 the next day: point at a mark in the grid for the time.', function(x){ return x.p.v==='wait'; });
     grp('low', 'Finished, under half right first time', 'mid', 'Everything done, but most answers needed more than one try.', function(x){ return x.p.state==='done' && x.f.r!=null && x.f.r<0.5; });
     return out;
   }
@@ -4312,7 +4350,7 @@ var BOOT = __BOOT__;
     haD = D;
     var HW = (D.homework||[]).slice();
     if (!haState.whose){ var w0=''; try { w0=localStorage.getItem('homework.whose')||''; } catch(e){} haState.whose=(w0==='all')?'all':'mine'; }
-    if (!HW.length) { $('view').innerHTML = '<div class="empty">No homework yet. Set some on the Set homework tab: each one is then here, with the questions the pupils found hardest and how each pupil did.</div>'; return; }
+    if (!HW.length) { $('view').innerHTML = '<div class="empty">No homework yet. Set some on the Set homework tab: each one is then here, with the pupils to talk to, how each pupil did and the questions they found hardest.</div>'; return; }
     var all = D.whose==='all';
     var CLS = []; HW.forEach(function(h){ var c=h.cls||'chosen'; if (CLS.indexOf(c)<0) CLS.push(c); });
     CLS.sort(function(a,b){ return a==='chosen'?1:b==='chosen'?-1:cmpClass(a,b); });
@@ -4355,16 +4393,29 @@ var BOOT = __BOOT__;
       if (q) { var t=(h.title+' '+h.who+' '+(h.secs||[]).map(function(s){ return s.name; }).join(' ')).toLowerCase(); if (t.indexOf(q)<0) return false; }
       return true; });
   }
+  /* Each group of the list (Open now, then each month past) can be minimised and expanded (3 Dec 2026, Daniel: the view opens with
+     the homework open now, "I like that", and that list should be one he can expand or minimise). Minimised, a group keeps only
+     the homework he has opened, so the analysis he is reading never goes away. While the Find box holds words nothing is
+     minimised, or a match could hide (as the Spreadsheets tab's groups, grpHead). Kept while the page is open: a new visit opens
+     with every group shown. */
+  function haGrp(key, title, list){
+    var can = !String(haState.q||'').trim(), shut = can && !!haState.fold[key];
+    var rows = shut ? list.filter(function(x){ return x.id===haState.open && !x.waiting; }) : list;
+    var gt = '<span class="ha-gt">'+title+' <span class="sec__n">'+(shut&&rows.length ? rows.length+' of '+list.length+' shown' : list.length)+'</span></span>';
+    return '<div class="ha-grp">'+(can
+      ? '<button type="button" class="ha-grph" data-hafold="'+esc(key)+'" aria-expanded="'+(!shut)+'"><span class="ha-fi" aria-hidden="true">'+(shut?'▸':'▾')+'</span>'+gt+'<span class="ha-fw">'+(shut?'Expand':'Minimise')+'</span></button>'
+      : '<div class="ha-grph">'+gt+'</div>')+rows.map(haRow).join('')+'</div>';
+  }
   function haPaint(){
     var box = $('halist'); if (!box || !haD) return;
     var hs = haList(), open = hs.filter(function(h){ return !h.overdue; }), past = hs.filter(function(h){ return h.overdue; });
     open.sort(function(a,b){ return (a.waiting?1:0)-(b.waiting?1:0) || (Date.parse(a.due||'')||9e15)-(Date.parse(b.due||'')||9e15); });
     past.sort(function(a,b){ return (Date.parse(b.due||'')||0)-(Date.parse(a.due||'')||0); });
     var MONTH = ['January','February','March','April','May','June','July','August','September','October','November','December'], h = '';
-    if (open.length) h += '<div class="ha-grp"><div class="ha-grph">Open now <span class="sec__n">'+open.length+'</span></div>'+open.map(haRow).join('')+'</div>';
+    if (open.length) h += haGrp('open', 'Open now', open);
     var by = {}, order = [];
     past.forEach(function(x){ var m=String(x.dueDay||'').slice(0,7)||'?'; if (!by[m]) { by[m]=[]; order.push(m); } by[m].push(x); });
-    order.forEach(function(m){ h += '<div class="ha-grp"><div class="ha-grph">'+(m==='?'?'No due date':MONTH[+m.slice(5,7)-1]+' '+m.slice(0,4))+' · due date passed <span class="sec__n">'+by[m].length+'</span></div>'+by[m].map(haRow).join('')+'</div>'; });
+    order.forEach(function(m){ h += haGrp(m, (m==='?'?'No due date':MONTH[+m.slice(5,7)-1]+' '+m.slice(0,4))+' · due date passed', by[m]); });
     if (!hs.length) h = '<div class="empty">No homework matches. Clear the boxes above to see all of it.</div>';
     box.innerHTML = h;
     /* the words of the questions on show: one read per lab or set, then this list again */
@@ -4434,6 +4485,9 @@ var BOOT = __BOOT__;
       (rows ? '<div class="ha-rt"><div class="ha-list">'+rows+(rest>0?'<button type="button" class="ha-more" data-hamore="1" aria-expanded="'+more+'">'+(more?'See fewer':'See more ('+rest+')')+'</button>':'')+'</div>'+side+'</div>'
             : '<div class="empty">'+(h.pupils.some(function(p){ return p.sec.some(function(c){ return !!c.q; }); }) ? 'Every question tried here was right at the first try.' : 'Nobody has tried a question of this homework yet.')+'</div>')+'</section>';
     var G = haGroups(h), on = haState.fu[h.id]||'';
+    /* a chosen group the newly read data no longer has (its pupils have all moved on): nothing is chosen any more. Before, every
+       row of the grid stayed faded, with no group left to unpress (the audit, 3 Dec 2026) */
+    if (on && !G.some(function(g){ return g.key===on; })) on = haState.fu[h.id] = '';
     var follow = '<section class="ha-box"><div class="ha-bh"><h3><small>Who to follow up</small>Pupils to talk to</h3></div>'+
       (G.length ? '<p class="ha-s">Click a group to pick out its pupils in the grid below.</p><div class="ha-fu">'+G.map(function(g){
         return '<div class="ha-fug g-'+g.key+(on===g.key?' on':'')+'" role="button" tabindex="0" aria-pressed="'+(on===g.key)+'" data-hafu="'+g.key+'" data-tip="'+esc(g.tip)+'"><div class="ha-fugh"><span><i aria-hidden="true"></i>'+g.label+'</span><b>'+g.L.length+'</b></div>'+
@@ -4442,44 +4496,57 @@ var BOOT = __BOOT__;
     /* by the pupil's place in the list, never by name: two pupils of one name in one class stay apart (the audit, 18 Nov 2026) */
     var inG = {}; if (on) (G.filter(function(g){ return g.key===on; })[0]||{L:[]}).L.forEach(function(x){ inG[x.i]=1; });
     var ORD = { none:0, tried:1, partly:2, done:3 };
+    var ordOf = function(p){ return p.v==='help' ? -1 : ORD[p.state]; };   /* §hw80: needs help first */
     var P = h.pupils.map(function(p, i){ return { p:p, i:i, f:haFirst(h,p) }; });
     P.sort(function(a,b){
       if (haState.sort==='name') return String(a.p.name).localeCompare(String(b.p.name));
       if (haState.sort==='class') return cmpClass(a.p.cls,b.p.cls) || String(a.p.name).localeCompare(String(b.p.name));
       if (haState.sort==='rft') return (a.f.r==null?2:a.f.r)-(b.f.r==null?2:b.f.r) || String(a.p.name).localeCompare(String(b.p.name));
-      return (ORD[a.p.state]-ORD[b.p.state]) || ((a.p.total?a.p.done/a.p.total:0)-(b.p.total?b.p.done/b.p.total:0)) || ((a.f.r||0)-(b.f.r||0)) || String(a.p.name).localeCompare(String(b.p.name)); });
+      return (ordOf(a.p)-ordOf(b.p)) || ((a.p.total?a.p.done/a.p.total:0)-(b.p.total?b.p.done/b.p.total:0)) || ((a.f.r||0)-(b.f.r||0)) || String(a.p.name).localeCompare(String(b.p.name)); });
     var STW = { done:'done', partly:'part way', tried:'tried, 0 right', none:'not started' };
+    /* §hw80: where a station's rounds stand, for a mark's tip (the server's h: s round|again, u rounds under 80%, f right at
+       the first try, n the number needed, o when the next round opens, x needs help) */
+    function haRound(c){ var k=c&&c.h; if (!k) return '';
+      if (k.s==='round') return ' · in round '+(k.u+1);
+      return (k.u ? ' · round '+k.u+': '+(k.f==null?'under 80%':k.f+' right at the first try')+' (needs '+k.n+')' : ' · answered before it was set')+
+        (k.o ? ' · round '+(k.u+1)+' opens '+k.o : ' · round '+(k.u+1)+' is open')+(k.x?' · needs help':''); }
     var head = '<tr><th class="ha-nm" scope="col">Pupil</th><th scope="col">Done</th><th scope="col">Right first time</th>'+h.secs.map(function(s){ return '<th class="ha-sec" scope="col">'+esc(s.name)+'</th>'; }).join('')+'</tr>';
     var body = P.map(function(x){ var p=x.p;
       return '<tr'+(on&&!inG[x.i]?' class="dim"':'')+'><th class="ha-nm" scope="row"><button type="button" data-hapu="'+x.i+'">'+esc(p.name||'(no name)')+'</button><small>'+esc(p.cls||'')+'</small></th>'+
-        '<td class="ha-num">'+p.done+'/'+p.total+' <span class="st-pill '+esc(p.state)+'">'+STW[p.state]+'</span>'+haDueCell(p)+'</td>'+
+        '<td class="ha-num">'+p.done+'/'+p.total+' <span class="st-pill '+esc(p.v||p.state)+'">'+(p.v==='help'?'needs help':p.v==='wait'?'waits for a round':STW[p.state])+'</span>'+haDueCell(p)+'</td>'+
         '<td class="ha-num" data-tip="'+esc(x.f.t?x.f.f+' of the '+x.f.t+' answers they tried were right at the first try':'Nothing tried yet')+'">'+haPc(x.f.r)+'</td>'+
         h.secs.map(function(s, si){ var c=p.sec[si]||{d:0}, d=c.d, L=haLetters(s, c), t=0, f=0, i;
           for (i=0;i<L.length;i++){ var ch=L.charAt(i); if (ch!=='0') t++; if (ch==='f') f++; }
           var m = d>=s.n ? '✓' : d*2>=s.n ? '≈' : d>0 ? '~' : '✗', b = t ? haBand(f/t) : 'no';
           var tip = s.name+': '+d+' of '+s.n+' done'+(s.kind==='wu'&&c.r!=null?' ('+c.r+' of '+(s.m||0)+' red-pen mistakes found)':'')+
-            (t ? ' · '+f+' of '+t+' tried right at the first try' : haDid(c) ? ' · not shown question by question' : ' · nothing tried')+(c.p?' · began before this homework was set':'');
-          return '<td><span class="ha-mark '+b+'" data-tip="'+esc(tip)+'">'+m+'</span>'+(c.p?'<span class="ha-pre" aria-label="began before it was set">⏪</span>':'')+'</td>'; }).join('')+'</tr>'; }).join('');
+            (t ? ' · '+f+' of '+t+' tried right at the first try' : haDid(c) ? ' · not shown question by question' : ' · nothing tried')+(c.p?' · began before this homework was set':'')+haRound(c);
+          return '<td><span class="ha-mark '+b+'" data-tip="'+esc(tip)+'">'+m+'</span>'+(c.p?'<span class="ha-pre" aria-label="began before it was set">⏪</span>':'')+
+            (c.h&&c.h.x?'<span class="ha-rnd" aria-label="needs help">🙋</span>':c.h&&c.h.o?'<span class="ha-rnd" aria-label="waits for the next round">⏳</span>':'')+'</td>'; }).join('')+'</tr>'; }).join('');
     var grid = '<section class="ha-box ha-gcard"><div class="ha-bh"><h3><small>Each pupil</small>How each pupil did</h3>'+
       '<div class="fld"><label for="hasort">Sort</label><select id="hasort">'+[['follow','To follow up first'],['rft','Lowest right first time first'],['class','By class'],['name','By name']]
         .map(function(o){ return '<option value="'+o[0]+'"'+(haState.sort===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div></div>'+
       '<div class="ha-gwrap"><table class="ha-pg'+(on?' g-'+on:'')+'"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
       '<div class="ha-key"><span><span class="ha-mark no">✓</span> all done</span><span><span class="ha-mark no">≈</span> most (half or more)</span><span><span class="ha-mark no">~</span> some</span><span><span class="ha-mark no">✗</span> none</span>'+
-        '<span>colour, right at the first try: <span class="ha-mark hi">&nbsp;</span> 80% or more <span class="ha-mark mid">&nbsp;</span> 50–79% <span class="ha-mark lo">&nbsp;</span> under 50%</span><span>⏪ began before it was set</span>'+
+        '<span>colour, right at the first try: <span class="ha-mark hi">&nbsp;</span> 80% or more <span class="ha-mark mid">&nbsp;</span> 50–79% <span class="ha-mark lo">&nbsp;</span> under 50%</span><span>⏪ began before it was set</span>'+(h.rule?'<span>⏳ waits for the next round</span><span>🙋 needs help</span>':'')+
         '<span>Point at a mark for its numbers; click a name for that pupil’s questions.</span></div></section>';
     var how = '<details class="ha-how"><summary>How this is worked out</summary><ul>'+
       '<li><b>Who counts.</b> The pupils it was set for, the same as on Set homework: a pupil who joined the class after it was set is not in it, and a pupil who moved keeps it under their new class.</li>'+
       '<li><b>Not right at the first try.</b> From each pupil’s first round at that part, the round “Right first time” counts: they needed more than one check, saw the answer, or have not got it right yet.</li>'+
       '<li><b>The order.</b> Most pupils not right at the first try first, then the bigger share of those who tried it. A pupil who has not tried a question is left out of its count.</li>'+
-      '<li><b>Done.</b> Their best in any round: the same number as Set homework and the labs’ own colours.</li>'+
+      (h.rule
+        ? '<li><b>Done.</b> In a lab station: every question tried and at least 80% right at the first try of one round. Until then its number is the most they had right at the first try in a round. Under 80%, the next round opens at 06:00 the next day (⏳); after three rounds under 80% the pupil needs help (🙋), and can still do another round. Rounds finished before it was set never count against a pupil. The same on Set homework, in the labs’ own colours and on their Homework tab.</li>'
+        : '<li><b>Done.</b> Their best in any round: the same number as Set homework and the labs’ own colours. It was set before 4 Dec 2026, so every question right is done; a station with a round at 80% right at the first try counts as done too.</li>')+
       '<li><b>By the due date.</b> What they had done when it fell due, written down a minute after the due time; work after it changes Done, never this. Shown under Done when the two differ, and the same as on their Homework tab in My assessments. With no such record (homework that fell due before the labs script began keeping it): today’s number if nothing of theirs was saved after the due time, otherwise each part finished by then.</li>'+
       '<li><b>Before it was set.</b> A pupil who began a part before this homework was set is counted from that earlier round, and ⏪ says so.</li>'+
       '<li><b>Rewritten parts.</b> A station or set rewritten since a pupil answered it keeps their score but shows nothing question by question: its questions are not the same ones.</li></ul></details>';
     var miss = h.missing && h.missing.length ? '<div class="gone">Not counted: '+esc(h.missing.join(', '))+'. That part is no longer in the lab, so it is left out rather than counted as nothing done.</div>' : '';
-    return '<div class="ha-b">'+miss+reteach+follow+grid+how+'</div>';
+    /* the pupils first, then the questions (3 Dec 2026, Daniel: "I'm focusing more on how pupils did") */
+    return '<div class="ha-b">'+miss+follow+grid+reteach+how+'</div>';
   }
   function haClick(e){
     var t, h = (haD.homework||[]).filter(function(x){ return x.id===haState.open; })[0];
+    if ((t = e.target.closest('[data-hafold]'))) { var fk=t.getAttribute('data-hafold'); haState.fold[fk] = !haState.fold[fk]; haPaint();
+      var again=document.querySelector('[data-hafold="'+fk+'"]'); if (again) again.focus(); return; }
     if ((t = e.target.closest('[data-ha]'))) { var id=t.getAttribute('data-ha'); haState.open = haState.open===id ? null : id; haPaint(); return; }
     if (!h) return;
     if ((t = e.target.closest('[data-haans]'))) { haState.ans = !haState.ans; haPaint(); return; }

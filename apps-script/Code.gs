@@ -64,7 +64,7 @@ var SHEET_ID = 'PASTE_YOUR_SHEET_ID_HERE';
 /* What edition of this script is deployed: shown by the health check (open the /exec address in
    a browser). Change the date when the script changes in a way a teacher should be able to
    confirm has reached the deployment. */
-var SCRIPT_EDITION = '30 Nov 2026 — new practice questions in six labs';
+var SCRIPT_EDITION = '4 Dec 2026 — homework: done at 80% right at the first try';
 
 /* Sign-in — needed for ANY work to be recorded. The OAuth Client ID from Google Cloud: the SAME
    string as `googleClientId` in every lab's js/config.js. It ends .apps.googleusercontent.com. To
@@ -444,6 +444,9 @@ function doPost(e) {
       /* a page from before goes: it sends no `first` or `best`, and never a later go ("@2") */
       var oldPage = !('first' in d) && !('best' in d) && !/@\d/.test(String(d.snap || ''));
       var hereBefore = String(row[LAB_SNAP - 1] || '');
+      /* §hw80: the row's rounds as they stood before this save, so a round that was already there is never dated now */
+      var h80Before = null;
+      try { h80Before = _hw80Rounds_(_rParse_(row[LAB_ROUNDS - 1]), String(row[LAB_FIRST - 1] || ''), hereBefore); } catch (eB) { h80Before = null; }
       var got = _snapMerge_(hereBefore, String(row[LAB_FIRST - 1] || ''), String(row[LAB_BEST - 1] || ''),
                             String(d.snap || '').slice(0, 45000), String(d.first || '').slice(0, 45000), String(d.best || '').slice(0, 45000), oldPage);
       row[LAB_SNAP - 1] = _plain_(got.here);
@@ -478,8 +481,10 @@ function doPost(e) {
       /* ⏱️ Homework habits: when each station was first tried and first finished, by the homework scorer's own rule,
          written in this same write. Never a reason for a save to fail: if anything goes wrong the cell stays as it was. */
       try {
+        var h80 = null;
+        try { h80 = h80Before ? _hw80More_(h80Before, _hw80Rounds_(rounds.P, got.first, got.here), rounds.current) : null; } catch (eH) { h80 = null; }
         row[LAB_TIMES - 1] = _stNext_(row[LAB_TIMES - 1], _stLabState_(lab.id, who.email, perBefore, stMan),
-                                      _stLabState_(lab.id, who.email, row[13], stMan), +row[10]);
+                                      _stLabState_(lab.id, who.email, row[13], stMan), +row[10], h80);
       } catch (eT) {}
       sh.getRange(r, 1, 1, LAB_COLS.length).setValues([row]);
       if (r > lastBefore) _dressRows_(sh, LAB_COLS, r, 1);   /* a row made just now is dressed once, as Tidy up would */
@@ -4322,7 +4327,9 @@ function _ownProgress_(d) {
 /* A pupil's own open homework in the labs, for the lab pages to colour each homework station and say what is left.
    Each station is scored ON ITS OWN by the teacher's rule, _hwScoreOne_ on the same tabs and manifest the Set homework
    page reads (so the pupil and the teacher never disagree): done when every question has been answered right, part
-   done when some have, not started when none have. Lab stations only (Bio English Lab lists its own homework, through
+   done when some have, not started when none have; for homework set since 4 Dec 2026 the rule of §hw80 (every question
+   tried and at least 80% right at the first check of a round), with `r80` on each station for the lab page's summary and
+   its hold on "Start this station again". Lab stations only (Bio English Lab lists its own homework, through
    english.mine); a station the lab no longer has is left out; homework stays until a month past its due date, as on
    the English site. Read only. Never throws: [] when anything is missing, so homework can never cost a pupil their
    progress. */
@@ -4350,15 +4357,22 @@ function _ownHomework_(email, cls) {
         var lm = man && man.labs ? man.labs[t.labId] : null, nameOf = {};
         if (lm) (lm.stations || []).forEach(function (x) { nameOf[x.id] = x.name; });
         t.stationIds.forEach(function (sid) {
-          var s = _hwScoreOne_({ tasks: [{ labId: t.labId, stationIds: [sid] }] }, email, index, man);
+          var s = _hwScoreOne_(_hwPart_(m.hw, t.labId, sid), email, index, man);
           if (s.missing.length || !s.total) return;
-          stations.push({ lab: t.labId, id: sid, name: String(nameOf[sid] || sid), done: s.done, total: s.total, state: s.state });
+          var o = { lab: t.labId, id: sid, name: String(nameOf[sid] || sid), done: s.done, total: s.total, state: s.state };
+          /* §hw80: what the lab page needs to say the rule's summary and to hold "Start this station again" (homework.js) */
+          var v = s.r80 && s.r80.st[0];
+          if (v) o.r80 = { v: v.state, used: v.used, opens: v.opens, go: v.go, full: v.full ? 1 : 0, f: v.f, need: v.need, help: v.help ? 1 : 0 };
+          stations.push(o);
         });
       });
       if (!stations.length) return;
-      var all = _hwScoreOne_({ tasks: m.tasks }, email, index, man);
-      out.push({ id: m.hw.id, title: m.hw.title, due: m.hw.dueText, dueAt: m.hw.due || '', overdue: m.hw.overdue, soon: m.hw.soon,
-                 state: all.state, done: all.done, total: all.total, stations: stations });
+      var all = _hwScoreOne_({ tasks: m.tasks, rule: m.hw.rule, from: m.hw.from, created: m.hw.created }, email, index, man);
+      var one = { id: m.hw.id, title: m.hw.title, due: m.hw.dueText, dueAt: m.hw.due || '', overdue: m.hw.overdue, soon: m.hw.soon,
+                  state: all.state, done: all.done, total: all.total, stations: stations };
+      /* §hw80: nx is when a round that ended now would open the next one (the page words it in the pupil's own clock) */
+      if (m.hw.rule) { one.rule = m.hw.rule; one.nx = _hw80Opens_(now); one.rounds = HW80_ROUNDS; }
+      out.push(one);
     });
     out.sort(function (a, b) { return String(a.dueAt || '9').localeCompare(String(b.dueAt || '9')); });
   } catch (e) { out = []; }
@@ -4487,7 +4501,8 @@ function _hwPupilData_(email, now) {
   now = now || Date.now();
   email = _cleanEmail_(email);
   var zero = function () { return { n: 0, done: 0, total: 0, finished: 0, partly: 0, notStarted: 0, missed: 0, dueN: 0, dueDone: 0, dueTotal: 0 }; };
-  var out = { ok: true, onList: false, at: new Date(now).toISOString(), homework: [], says: null, sum: zero(), yearNow: 0, years: [] };
+  var out = { ok: true, onList: false, at: new Date(now).toISOString(), homework: [], says: null, sum: zero(), yearNow: 0, years: [],
+              rule80: HW80_PUPIL_RULE };
   var me = email ? _studentOf_(email) : null;
   if (!me) { out.says = { kind: 'list', say: HW_PUPIL_SAYS.list.say, why: HW_PUPIL_SAYS.list.why, next: '', n: 0, k: {} }; return out; }
   out.onList = true;
@@ -4518,10 +4533,11 @@ function _hwPupilData_(email, now) {
     var yr = hw.Y || yNow, Y = inYear(yr);
     var parts = [];
     _hwSections_(hw, man).secs.forEach(function (x) {
-      var one = _hwScoreOne_({ tasks: [{ labId: x.lab, stationIds: [x.id] }] }, email, index, man);
+      var one = _hwScoreOne_(_hwPart_(hw, x.lab, x.id), email, index, man);
       if (one.missing.length || !one.total) return;
       var lm = man && man.labs ? man.labs[x.lab] : null;
       parts.push({ kind: x.kind, lab: x.lab, id: x.id, name: String(x.name || x.id), d: one.done, n: one.total,
+                   say: _hw80PupilSays_(one.r80 && one.r80.st[0], now),
                    labName: x.kind === 'en' ? 'Bio English Lab' : x.kind === 'wu' ? 'Write-Up Lab' : String((lm && lm.name) || x.lab),
                    url: x.kind === 'en' ? ENGLISH_URL + '/#/hw/' + encodeURIComponent(hw.id)
                       : x.kind === 'wu' ? WRITEUP_URL + '/#/hw/' + encodeURIComponent(hw.id)
@@ -4543,6 +4559,8 @@ function _hwPupilData_(email, now) {
       id: hw.id, title: hw.title, yr: yr, set: S ? _hwWhen_(S) : '', due: hw.dueText || '', open: open,
       soon: !!D && D >= now && D - now < 3 * 864e5,
       state: s.state, tried: !!s.tried, done: s.done, total: s.total,
+      /* §hw80: rule 'r80' = set under the rule of 4 Dec 2026 (the page says the rule); v: help · wait · '' */
+      rule: hw.rule || '', v: _hw80Flag_(s, now),
       atDue: bd ? { d: bd.d, n: bd.n, state: bd.state, how: bd.how } : null,
       k: HW_PUPIL_KIND[c] || 'unknown', when: _hwPupilWhen_(c, e, D), parts: parts } });
     var sum = Y.sum, st = bd ? bd.state : s.state;
@@ -4848,12 +4866,24 @@ function _ownRecord_(d) {
                  /* true when they have practice recorded here, in a lab or Bio English: My assessments shows
                     it before any reflection (§40.72 in the reflection spec). Absent otherwise. */
                  practice: _hasPractice_(who.email) || undefined,
+                 /* true when they are on this spreadsheet's class list (the Students tab, from the Classroom import): the hub
+                    then opens their My assessments door even before any reflection or practice, so a pupil who joined late, or
+                    a Year 9 before their first test, still reaches their homework and the topics (2 Dec 2026, Daniel: "a
+                    student might arrive late … therefore that student does not have access to any personalised website").
+                    Absent otherwise. */
+                 onList: _onClassList_(who.email) || undefined,
                  /* absent — not false — for everybody who is not a teacher on the list */
                  teacher: isTeacher || undefined,
                  teacherPage: isTeacher ? _teacherPageUrl_() : undefined,
                  /* where My assessments lives now: the reflection copy running the newest code (§front-door).
                     Absent until a copy has registered; the hub then keeps the address in its local.js. */
                  myAssessments: _frontDoorUrl_(wb) || undefined });
+}
+
+/* Is this school address on the class list (the Students tab)? Never throws: a list that cannot be read just now says no,
+   and the record answer is still given. */
+function _onClassList_(email) {
+  try { return !!_studentOf_(_cleanEmail_(email)); } catch (e) { return false; }
 }
 
 /* ============================================================
@@ -7709,6 +7739,7 @@ function _homeworkRows_() {
       group: String(r[c.Group - 1] || '').trim(),
       cohort: Number(r[c.Cohort - 1]) || '',
       setFor: spec.setFor || null,
+      rule: spec.rule === HW_RULE80 ? HW_RULE80 : '',                  /* §hw80: the rule it was set with, for good */
       inCourse: Array.isArray(spec.inCourse) ? spec.inCourse : null,   /* who was in its Classroom course that day (6 Oct 2026) */
       created: _hwIso_(r[c.Created - 1]),
       teacher: _cleanEmail_(r[c.Teacher - 1]),
@@ -7793,7 +7824,11 @@ function _hwLabIndex_(labIds, need) {
     if (!sh) { out[id] = null; return; }
     if (sh.getLastRow() < 2) { out[id] = {}; return; }
     var n = sh.getLastRow() - 1, map = {};
-    var v = sh.getRange(2, 1, n, LAB_EMAIL).getValues();
+    /* §hw80: read on to Rounds, so the scorer can read each station's rounds and their moments (parsed only when asked) */
+    /* (the headings ride along in the same read: Rounds is ours only under its own heading, as _roundsColOk_ asks) */
+    var w = Math.max(LAB_EMAIL, Math.min(LAB_ROUNDS, sh.getMaxColumns()));
+    var v = sh.getRange(1, 1, n + 1, w).getValues(), head = v.shift();
+    var rok = w >= LAB_ROUNDS && String(head[LAB_ROUNDS - 1]).replace(/[^a-z]/gi, '').toLowerCase() === 'rounds';
     for (var i = 0; i < n; i++) {
       var r = v[i], em = _cleanEmail_(r[LAB_EMAIL - 1]);
       if (!em) continue;
@@ -7803,19 +7838,277 @@ function _hwLabIndex_(labIds, need) {
       /* _parseStations_ calls the first field "name", but the lab writes station IDS there. */
       var byId = {};
       _parseStations_(r[13]).forEach(function (s) { byId[s.name] = s; });
-      map[em] = { byId: byId, at: r[10] ? new Date(r[10]).getTime() : 0 };
+      map[em] = { byId: byId, at: r[10] ? new Date(r[10]).getTime() : 0,
+                  raw: { here: w >= LAB_SNAP ? r[LAB_SNAP - 1] : '', first: w >= LAB_FIRST ? r[LAB_FIRST - 1] : '',
+                         times: w >= LAB_TIMES ? r[LAB_TIMES - 1] : '', rounds: rok ? r[LAB_ROUNDS - 1] : '' } };
     }
     out[id] = map;
   });
   return out;
 }
 
+/* ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   §hw80 — WHEN A LAB HOMEWORK COUNTS AS DONE (Daniel, 4 Dec 2026)
+   His rule: a homework station is done when "every question [is] tried" and "at least 80% of the questions should be
+   correct" at the FIRST check of a round. Under 80%: another round, which opens the NEXT day, not the same evening ("a
+   lot of the students will complain, but I don't care"). At most three rounds: after a third round under 80% the teacher
+   page says "needs help". Pupils are told the rule before they start and get a summary at the end of the station's
+   Practise tab. It applies only to homework SET after the change; homework set before may only improve.
+   How it is read here (put to him in the plan of 4 Dec 2026; none refused):
+     • a ROUND is one time through a station's questions (labs-shared/engine/sync.js; the Rounds column). Its letters say,
+       question by question, f right at the first check · 1 right after more checks · t tried · 0 not tried; "Start this
+       station again" begins the next round, and the letters start again with it;
+     • 80% is a number of questions, rounded up (_hw80Need_): 5 of 6, 8 of 9, 8 of 10;
+     • "the next day" begins at 06:00, the school's zone (HW80_OPEN_MIN; _hw80Opens_): the end of his own night window
+       (HW_NIGHT_TO) and of the boarders' window, so the rule never asks for work in either. This script's clock decides
+       (when the save arrived), never the pupil's computer;
+     • every round counts, and a round must be finished before the next begins: a round left with questions not tried
+       counts as a round under 80% once the next one begins. A round begun before it was open does not count either way
+       (the lab pages do not offer it; a page from before the change could);
+     • rounds finished before the homework was set never count against the three, and a round that passed then makes the
+       station done at once ("done before it was set", as before). A pass is never lost: rounds folded together
+       (RND_KEPT) read as one round, a pass under an older version of the station counts, and where no rounds were
+       kept the first round's letters are read;
+     • a pass after the third round still makes the station done (decided 4 Dec 2026: it can only help a pupil); the
+       next round opens the next day each time;
+     • Bio English sets and Write-Up parts keep their rule (they keep no rounds).
+   WHICH HOMEWORK. homeworkCreate writes rule: "r80" into the homework's Spec, so a homework is under the rule it was set
+   with for good (never worked out from a date). Homework without it keeps the rule of 29 Sep 2026 (every question right,
+   the best in any round), and may only IMPROVE: a station where a kept round passes counts as done (his words: "a past
+   not done may become done … a past done never becomes not done"; memory never-penalise-finished-work).
+   THE NUMBERS every reader shares (_hwScoreOne_): under the rule a station that passed counts all its questions; one
+   that has not counts the questions right at the first check in its best round, never all of them. So "done" is still
+   done ≥ total everywhere (the lists, By the due date, the reminders, My assessments), and r80 beside it says the rest.
+   WHEN. Station times gains two things per station (_stNext_): the moment a round first passed, and for the newest
+   HW80_TIMES_KEPT rounds when each was begun and finished (when the save that showed it arrived; negative = at or before
+   that save, as the other times). Rounds from before this was kept have no moment: they are read as "before the
+   homework was set", so they never count against a pupil.
+   ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+var HW_RULE80 = 'r80';
+var HW80_ROUNDS = 3;                 /* rounds under 80% before the teacher page says "needs help" */
+var HW80_OPEN_MIN = 6 * 60;          /* a new round opens at 06:00, the school's zone */
+var HW80_TIMES_KEPT = 12;            /* each station keeps the moments of its newest rounds */
+/* the questions that must be right at the first check: 80% of n, rounded up (whole numbers: 4n/5 is exact) */
+function _hw80Need_(n) { n = Math.floor(Number(n) || 0); return n > 0 ? Math.ceil(n * 4 / 5) : 0; }
+/* one round's letters against a station of n questions: { f right at the first check, tried, full: every question tried, pass } */
+function _hw80Read_(l, n) {
+  l = String(l || ''); n = Math.floor(Number(n) || 0);
+  var f = 0, tried = 0;
+  for (var i = 0; i < n; i++) { var c = l.charAt(i); if (c === 'f') f++; if (c === 'f' || c === '1' || c === 't') tried++; }
+  var full = n > 0 && tried >= n;
+  return { f: f, tried: tried, full: full, pass: full && f >= _hw80Need_(n) };
+}
+/* What one lab row's kept rounds say, station by station: { id: { by: { fingerprint: { n, span, rounds: [{ r (its
+   number, from round 1), k (rounds folded into it), f, tried, full, pass }] } }, letters: its first round or the round on
+   the page passes, by the letters alone } }. `P` is a parsed Rounds cell (_rParse_); a station's questions are counted
+   from its fingerprint ("<count>:<hash>"). No prototype: a station may be called "constructor". */
+function _hw80Rounds_(P, first, here) {
+  var out = Object.create(null);
+  var st = function (id) { return out[id] || (out[id] = { by: Object.create(null), letters: false }); };
+  (P ? P.order : []).forEach(function (key) {
+    var v = P.by[key], n = parseInt(v.sig, 10) || 0, at = 1, rounds = [];
+    if (!n || !v.list.length) return;
+    v.list.forEach(function (t) {
+      var x = _rTok_(t), r = _hw80Read_(x.l, n);
+      rounds.push({ r: at, k: x.k, f: r.f, tried: r.tried, full: r.full, pass: r.pass });
+      at += x.k;
+    });
+    st(v.id).by[v.sig] = { n: n, span: at - 1, rounds: rounds };
+  });
+  [first, here].forEach(function (snap) {
+    var H = _snapParse_(snap);
+    H.order.forEach(function (id) { var x = H.by[id]; if (_hw80Read_(x.q, parseInt(x.sig, 10) || 0).pass) st(id).letters = true; });
+  });
+  return out;
+}
+/* a round that passes, under any version of the station (or by its letters): the lenient reading, for homework set
+   before the rule and for "when did it first pass" */
+function _hw80PassAny_(F) {
+  if (!F) return false;
+  if (F.letters) return true;
+  for (var sig in F.by) { var a = F.by[sig].rounds; for (var i = 0; i < a.length; i++) if (a[i].pass) return true; }
+  return false;
+}
+/* a pass the verdict cannot see: under another version of the station than `sig`, or, when no rounds are kept under
+   `sig`, by the letters */
+function _hw80PassOther_(F, sig) {
+  if (!F) return false;
+  if (F.letters && !F.by[sig]) return true;
+  for (var s in F.by) { if (s === sig) continue; var a = F.by[s].rounds; for (var i = 0; i < a.length; i++) if (a[i].pass) return true; }
+  return false;
+}
+/* 06:00 in the school's zone, the first one after `ms` (a round that ends at 23:40 opens the next at 06:00, six hours
+   and twenty minutes on; one that ends at 07:00, the next morning). The day's own offset is read as _hwLocal_ reads it. */
+var _HW80_Z_ = {};
+function _hw80Opens_(ms) {
+  _hwLocal_(ms, _HW80_Z_);
+  var off = _HW80_Z_[Math.floor(ms / 864e5)] || 0, L = ms + off;
+  var six = Math.floor(L / 864e5) * 864e5 + HW80_OPEN_MIN * 6e4;
+  if (L >= six) six += 864e5;
+  return six - off;
+}
+/* One station under the rule. `rounds`: its kept rounds under the hub list's fingerprint, oldest first, the last one the
+   round on the page (_hw80Rounds_); `T`: { round number: [begun, finished] } (_hw80TimesOf_); `S`: the moment the homework
+   was set. Returns { state, used, opens, help, f, best, need, n, tried, go, full }:
+     state   done · round (a round that counts is being answered) · again (the next round has to be started: from `opens`,
+             0 = now) · none (nothing of this homework answered yet)
+     used    rounds of this homework finished under 80%;  help: used ≥ HW80_ROUNDS and not done
+     f       right at the first check in the round being answered, else in the last round under 80% (null: none)
+     best    the most right at the first check in any round that counts (what the count shows until it passes)
+     go, full  the number of the round on the page as the records have it, and whether every question in it is tried
+   It asks no clock: a reader compares `opens` with its own now. */
+function _hw80Verdict_(n, rounds, T, S) {
+  n = Math.floor(Number(n) || 0); rounds = rounds || []; T = T || {};
+  var used = 0, opens = 0, best = 0, pass = false, live = null, lastF = null, tried = false;
+  for (var i = 0; i < rounds.length && !pass; i++) {
+    var x = rounds[i], isLast = i === rounds.length - 1;
+    if (x.k > 1) { if (x.pass) pass = true; continue; }       /* rounds folded together: their moments are not kept */
+    var tm = T[x.r] || [0, 0], b = Number(tm[0]) || 0, c = Number(tm[1]) || 0;
+    var nx = isLast ? null : (T[rounds[i + 1].r] || [0, 0]);
+    var end = x.full ? c : (nx ? Number(nx[0]) || 0 : 0);     /* a round left unfinished ended when the next one began */
+    var early = !!opens && b > 0 && b < opens;                /* begun before it was open */
+    if (isLast && !x.full) {                                  /* the round on the page, still being answered */
+      live = { f: x.f, tried: x.tried > 0, counts: !early };
+      if (!early) { best = Math.max(best, x.f); if (x.tried) tried = true; }
+      break;
+    }
+    if (!(end > 0 && (!S || end >= S))) { if (x.pass) pass = true; continue; }   /* before it was set, or no moment kept */
+    if (early) continue;
+    if (x.pass) { pass = true; break; }
+    if (!x.tried) continue;                                   /* left with nothing answered: no round at all */
+    used++; opens = _hw80Opens_(end); best = Math.max(best, x.f); lastF = x.f; tried = true;
+  }
+  var lastR = rounds.length ? rounds[rounds.length - 1] : null, state;
+  if (pass) state = 'done';
+  else if (live && live.counts) state = (live.tried || used) ? 'round' : 'none';
+  else if (live || used) state = 'again';
+  else state = (lastR && lastR.tried) ? 'again' : 'none';     /* the page holds a round from before it was set */
+  return { state: state, used: used, opens: state === 'again' ? opens : 0, help: !pass && used >= HW80_ROUNDS,
+           f: pass ? null : (live && live.counts ? live.f : lastF), best: best, need: _hw80Need_(n), n: n, tried: tried,
+           go: lastR ? lastR.r + lastR.k - 1 : 0, full: !!(lastR && lastR.full) };
+}
+/* a station's round moments under one fingerprint, from its Station times entry ([tried, done, passed, [fingerprint,
+   [round, begun, finished] …]]): { round: [begun, finished] } */
+function _hw80TimesOf_(entry, sig) {
+  var R = entry && entry[3], out = {};
+  if (R && R[0] === sig) R.slice(1).forEach(function (t) { out[t[0]] = [t[1], t[2]]; });
+  return out;
+}
+/* the fourth part of a Station times entry, read back: null unless it is what this script writes */
+function _hw80TimesIn_(v) {
+  if (!Array.isArray(v) || typeof v[0] !== 'string' || !v[0] || v[0].length > 60) return null;
+  var out = [v[0]];
+  v.slice(1, 1 + 2 * HW80_TIMES_KEPT).forEach(function (t) {
+    if (!Array.isArray(t)) return;
+    var k = Math.floor(Number(t[0]) || 0), b = Number(t[1]) || 0, c = Number(t[2]) || 0;
+    if (k >= 1 && k <= 99999 && isFinite(b) && isFinite(c)) out.push([k, b, c]);
+  });
+  return out;
+}
+/* the same part after a save: `m` is { sig, rounds: [{ r, full, was: it was there before this save, wasFull }] } (_hw80More_).
+   A moment once written is never changed; a station under a new fingerprint starts its list again (other questions). */
+function _hw80TimesNext_(R, m, now) {
+  var by = {}, out = [m.sig];
+  if (R && R[0] === m.sig) R.slice(1).forEach(function (t) { by[t[0]] = [t[0], t[1], t[2]]; });
+  m.rounds.forEach(function (x) {
+    var t = by[x.r] || (by[x.r] = [x.r, x.was ? -now : now, 0]);
+    if (x.full && !t[2]) t[2] = x.wasFull ? -now : now;
+  });
+  Object.keys(by).map(Number).sort(function (a, b) { return a - b; }).slice(-HW80_TIMES_KEPT).forEach(function (k) { out.push(by[k]); });
+  return out;
+}
+/* What a save changed, for the times: `B` the row's rounds before it and `A` after it (_hw80Rounds_), `current` the
+   fingerprint of each station the save named. { id: { pass, passBefore, sig, rounds: [{ r, full, was, wasFull }] } } */
+function _hw80More_(B, A, current) {
+  var out = {};
+  Object.keys(A).forEach(function (id) {
+    var a = A[id], b = B[id] || null, sig = current ? current[id] : null;
+    var o = { pass: _hw80PassAny_(a), passBefore: _hw80PassAny_(b), sig: '', rounds: [] };
+    if (sig != null && a.by[sig]) {
+      var wb = b && b.by[sig] ? b.by[sig] : null, was = {};
+      if (wb) wb.rounds.forEach(function (x) { if (x.k === 1) was[x.r] = x; });
+      o.sig = String(sig);
+      a.by[sig].rounds.forEach(function (x) {
+        if (x.k !== 1) return;
+        o.rounds.push({ r: x.r, full: x.full, was: !!wb && x.r <= wb.span, wasFull: !!(was[x.r] && was[x.r].full) });
+      });
+    }
+    out[id] = o;
+  });
+  return out;
+}
+/* a lab row of _hwLabIndex_, its rounds and times read once: { R: _hw80Rounds_, T: the times cell }. A row built by hand
+   (the times' own "done", _stLabState_) carries no cells: nothing kept, so the older rule alone decides there. */
+function _hw80Of_(rec) {
+  if (rec.h80) return rec.h80;
+  var raw = rec.raw || null;
+  rec.h80 = raw ? { R: _hw80Rounds_(_rParse_(raw.rounds), raw.first, raw.here), T: _stParse_(raw.times) }
+                : { R: Object.create(null), T: {} };
+  return rec.h80;
+}
+/* one part of a homework as a homework of its own, under the same rule and set at the same moment: how each station is
+   scored alone (the labs' colours, My assessments' parts, the times) */
+function _hwPart_(hw, labId, sid) {
+  return { tasks: [{ labId: labId, stationIds: [sid] }], rule: hw.rule || '', from: hw.from || null, created: hw.created || null };
+}
+/* a part's first try and its finish from its times entry, by the homework's rule: under the rule of 4 Dec 2026 a lab
+   station is finished when a round first passed; before it, when every question was first right, or, where that never
+   came, when a round first passed (such homework may only improve) */
+function _hwPartTimes_(p, rule, labId) {
+  p = p || [0, 0];
+  var lab = labId !== ENGLISH_ID && labId !== WRITEUP_ID, pass = lab ? Number(p[2]) || 0 : 0;
+  return [Number(p[0]) || 0, (rule === HW_RULE80 && lab) ? pass : ((Number(p[1]) || 0) || pass)];
+}
+/* a homework's stations under the rule, summed: { st: each one ({ lab, id, state, used, opens, help, f, need, n, go,
+   full }), help: one of them needs help, wait: every station still to do waits for its next round: the first moment one
+   opens (0: something can be answered now) } */
+function _hw80Sum_(parts) {
+  var help = false, wait = 0, can = false;
+  parts.forEach(function (p) {
+    if (p.state === 'done') return;
+    if (p.help) help = true;
+    if (p.state === 'again' && p.opens > 0) { if (!wait || p.opens < wait) wait = p.opens; }
+    else can = true;
+  });
+  return { st: parts.map(function (p) { return { lab: p.lab, id: p.id, state: p.state, used: p.used, opens: p.opens, help: p.help,
+                                                 f: p.f, need: p.need, n: p.n, go: p.go, full: p.full }; }),
+           help: help, wait: can ? 0 : wait };
+}
+/* "Thu 5 Dec, 06:00": a round's opening, in the school's zone, for a teacher */
+function _hw80When_(ms) { return ms ? HW_DAY3[_hwLocal_(ms, _HW80_Z_).dow] + ' ' + _hwWhen_(ms) : ''; }
+/* a pupil's standing in one homework under the rule, for a teacher's list: help · wait (nothing can be answered until a
+   round opens) · '' */
+function _hw80Flag_(s, now) {
+  if (!s || !s.r80 || s.state === 'done') return '';
+  return s.r80.help ? 'help' : (s.r80.wait > now ? 'wait' : '');
+}
+/* the rule in the pupil's words, said once on My assessments' Homework tab (the lab pages say it in their own note) */
+var HW80_PUPIL_RULE = 'A station is done when you have answered every question and at least 80% of your answers were right at your first try. If your score is under 80%, do another round: a new round opens at 06:00 on the next day. You have three rounds.';
+/* One station under the rule, in the pupil's words, for My assessments (the lab pages word their own, in the pupil's own
+   clock: labs-shared/engine/homework.js). '' when there is nothing to add: done, or not started. `v` is one entry of
+   r80.st. Plain words for EAL readers; the opening time is the school's. */
+function _hw80PupilSays_(v, now) {
+  if (!v || v.state === 'done' || v.state === 'none') return '';
+  var next = v.used + 1;
+  if (v.state === 'round') return 'You are in round ' + next + '. Answer every question to finish the round.';
+  if (!v.used) return 'You answered this station before your teacher set the homework. Start the station again: that is round 1.';
+  var said = v.help ? 'You have used ' + v.used + ' rounds. Ask your teacher for help.'
+                    : 'Round ' + v.used + ': ' + (v.f == null ? 'under 80%' : v.f + ' of ' + v.n) + ' right at the first try. You need ' + v.need + '.';
+  return said + (v.opens > now ? ' Round ' + next + ' opens on ' + _hwDueWords_(v.opens) + '.'
+                               : ' Round ' + next + ' is open: start the station again.');
+}
+
 /* One pupil, one assignment. The denominator comes from the MANIFEST, never from the pupil's own
    row: a station they never opened does not appear there at all, and would otherwise silently
    vanish instead of counting as nothing done. A station the lab no longer has is named, not
-   scored — quietly counting it zero would accuse a pupil who did the work. */
+   scored — quietly counting it zero would accuse a pupil who did the work.
+   §hw80 (4 Dec 2026): a homework whose Spec carries rule "r80" is scored by that rule at its lab stations (r80 beside the
+   numbers says where the rounds stand); any other homework keeps the count of best-ever right answers, and may only
+   improve: a station where a kept round passes counts whole. */
 function _hwScoreOne_(hw, email, index, man) {
   var done = 0, total = 0, missing = [], last = 0, checks = 0;
+  /* §hw80: the rule this homework was set with, and the moment it was set (rounds before it never count against a pupil) */
+  var rule = hw.rule === HW_RULE80, S = rule ? _hwMs_(hw.from || hw.created) : 0, parts = [], began = false;
   hw.tasks.forEach(function (t) {
     var lm = man && man.labs ? man.labs[t.labId] : null;
     var known = {};
@@ -7828,23 +8121,39 @@ function _hwScoreOne_(hw, email, index, man) {
     }
     var rec = idx[email] || null;
     if (rec && rec.at > last) last = rec.at;
+    var isLab = t.labId !== ENGLISH_ID && t.labId !== WRITEUP_ID, H = isLab && rec ? _hw80Of_(rec) : null;
     (t.stationIds || []).forEach(function (sid) {
       var k = known[sid];
       if (!k) { if (missing.indexOf(sid) < 0) missing.push(sid); return; }
       total += k.questions;
-      var got = rec ? rec.byId[sid] : null;
-      if (got) { done += Math.min(got.done, k.questions); checks += Number(got.checks) || 0; }
+      var got = rec ? rec.byId[sid] : null, d0 = got ? Math.min(got.done, k.questions) : 0, F = H ? H.R[sid] : null;
+      if (got) checks += Number(got.checks) || 0;
+      if (rule && isLab) {
+        /* the rule of 4 Dec 2026: the rounds under the hub list's fingerprint decide; a pass that cannot be placed in
+           time (another version of the station, or letters with no rounds kept) counts as done before it was set */
+        var sig = String(k.sig || ''), v = _hw80Verdict_(k.questions, F && F.by[sig] ? F.by[sig].rounds : [], H ? _hw80TimesOf_(H.T[sid], sig) : {}, S);
+        if (v.state !== 'done' && _hw80PassOther_(F, sig)) { v.state = 'done'; v.help = false; v.opens = 0; v.f = null; }
+        v.lab = t.labId; v.id = sid;
+        parts.push(v);
+        if (v.tried) began = true;
+        done += v.state === 'done' ? k.questions : Math.min(Math.max(0, k.questions - 1), v.best);
+        return;
+      }
+      /* homework set before the rule may only improve: a station where a kept round passes counts whole */
+      done += (isLab && d0 < k.questions && _hw80PassAny_(F)) ? k.questions : d0;
     });
   });
+  var out80 = rule ? _hw80Sum_(parts) : null;
   return {
+    r80: out80,
     done: done, total: total,
     pct: total ? Math.round(1000 * done / total) / 10 : 0,
     state: (total && done >= total) ? 'done' : (done > 0 ? 'partly' : 'none'),
     /* tried (14 Oct 2026; Daniel, of a pupil shown "not started" who had answered: "a pupil who tried and got everything
        wrong also shows not started … I need to be able to differentiate this"): answers checked at a set station, none right
        yet. Beside the state, never in it: the state stays the rule the labs' own colours and the reminders share
-       (labs-shared/engine/homework.test.js lifts this function by name); only the homework list and its email say "tried". */
-    tried: done === 0 && checks > 0,
+       (labs-shared/engine/homework.test.js runs this function, from the whole script since 4 Dec 2026); only the homework list and its email say "tried". */
+    tried: done === 0 && (rule ? (began || (checks > 0 && !parts.length)) : checks > 0),
     missing: missing,
     last: last ? new Date(last).toISOString() : null
   };
@@ -7879,13 +8188,17 @@ function _homeworkData_(now, who) {
   var out = list.map(function (hw) {
     var pupils = pupilsFor[hw.id] || [];
     /* one pass: scoring twice per pupil per assignment was the whole cost of this page */
-    var tally = { done:0, partly:0, tried:0, none:0 }, miss = {};
+    var tally = { done:0, partly:0, tried:0, none:0, help:0, wait:0 }, miss = {};
     var rows = pupils.map(function (p) {
       var s = _hwScoreOne_(hw, p.email, index, man);
       var st = (s.state === 'none' && s.tried) ? 'tried' : s.state;   /* the list's own fourth word: tried, none right yet */
       tally[st]++;
       s.missing.forEach(function (m) { miss[m] = 1; });
-      return { name: p.name, cls: p.cls, done: s.done, total: s.total, pct: s.pct, state: st, last: s.last };
+      var o = { name: p.name, cls: p.cls, done: s.done, total: s.total, pct: s.pct, state: st, last: s.last };
+      /* §hw80, beside the state (never in it): help = three rounds under 80% in a station; wait = nothing to answer until a round opens */
+      var fl = _hw80Flag_(s, nowMs);
+      if (fl) { o.v = fl; tally[fl]++; }
+      return o;
     });
     /* what has changed under this assignment since it was set: who it was set for and is no longer on the Students tab, and
        who is in its class now but not in it (they joined or moved in after it was set, so it never counts against them;
@@ -7904,6 +8217,7 @@ function _homeworkData_(now, who) {
     }
     return {
       id: hw.id, group: hw.group, title: hw.title, who: hw.who, what: hw.what, teacher: hw.teacher,
+      rule: hw.rule || '',                              /* §hw80: 'r80' = set under the rule of 4 Dec 2026 */
       mine: !!who && hw.teacher === who,
       setCount: setCount, gone: gone, cohort: hw.cohort || '', outside: outside,
       created: hw.created, due: hw.due, status: hw.status, reported: hw.reported,
@@ -7994,7 +8308,9 @@ function _hwAnalysisData_(now, who) {
       var s = _hwScoreOne_(hw, p.email, index, man);
       var o = { name: p.name, cls: p.cls, done: s.done, total: s.total,
                 state: (s.state === 'none' && s.tried) ? 'tried' : s.state,
-                sec: S.secs.map(function (x) { return _hwSecCell_(x, p.email, index, qx, fromMs); }) };
+                sec: S.secs.map(function (x) { return _hwSecCell_(x, p.email, index, qx, fromMs, hw, man, nowMs); }) };
+      var fl = _hw80Flag_(s, nowMs);                    /* §hw80: help · wait, beside the state */
+      if (fl) o.v = fl;
       /* by the due date (19 Nov 2026): as their own Homework tab counts it, past its due time and when it can be told */
       var bd = D && nowMs > D ? _hwByDue_(hw, p.email, s, index, exf, man, nowMs) : null;
       if (bd && !bd.unknown) o.due = { d: bd.d, n: bd.n, state: bd.state };
@@ -8002,6 +8318,7 @@ function _hwAnalysisData_(now, who) {
     });
     return {
       id: hw.id, title: hw.title, who: hw.who, teacher: hw.teacher, mine: !!who && hw.teacher === who,
+      rule: hw.rule || '',
       cls: String((hw.targets || {}).cls || '').trim().toUpperCase(),
       due: hw.due, dueText: hw.dueText, dueBad: hw.dueBad, overdue: hw.overdue,
       dueDay: hw.due ? Utilities.formatDate(new Date(hw.due), _tz_(), 'yyyy-MM-dd') : '',
@@ -8047,9 +8364,19 @@ function _hwSections_(hw, man) {
   return { secs: secs, missing: missing };
 }
 /* One pupil, one part: its done count exactly as _hwScoreOne_ adds it up, and its letters (see _hwAnalysisData_). */
-function _hwSecCell_(x, email, index, qx, fromMs) {
+function _hwSecCell_(x, email, index, qx, fromMs, hw, man, now) {
   var idx = index[x.lab], rec = idx ? idx[email] : null, got = rec ? rec.byId[x.id] : null;
   var c = { d: got ? Math.max(0, Math.min(Number(got.done) || 0, x.n)) : 0 };
+  /* §hw80: the count is the scorer's own for this part under the homework's rule, and h says where its rounds stand:
+     { s round|again, u rounds under 80%, f right at the first check in the round that counts (null: none), n the number
+     needed, o when the next round opens (words; '' = it is open, or no round waits), x 1 = needs help } */
+  if (hw) {
+    var one = _hwScoreOne_(_hwPart_(hw, x.lab, x.id), email, index, man), v = one.r80 ? one.r80.st[0] : null;
+    if (one.total) c.d = Math.max(0, Math.min(one.done, x.n));
+    if (v && v.state !== 'none' && v.state !== 'done') {
+      c.h = { s: v.state, u: v.used, f: v.f, n: v.need, o: v.opens > (now || 0) ? _hw80When_(v.opens) : '', x: v.help ? 1 : 0 };
+    }
+  }
   var L = qx[x.lab] && qx[x.lab][email] ? qx[x.lab][email] : null, y = L ? L.by[x.id] : null;
   if (y) {
     if (y.q) c.q = y.q;
@@ -8522,7 +8849,7 @@ function homeworkCreate(d) {
       sh.appendRow([
         id, new Date(), who, _plain_(title), _plain_(whoTxt), _plain_(what), job.due,
         JSON.stringify({ targets: { cls: job.cls || undefined, emails: job.emails.length ? job.emails : undefined },
-                         setFor: job.setFor, tasks: tasks, inCourse: job.inCourse || undefined }),
+                         setFor: job.setFor, tasks: tasks, inCourse: job.inCourse || undefined, rule: HW_RULE80 }),
         '', '', 'set', '', group, job.cohort || '',
         remind ? 'on' : 'off', '', '', '', '',
         job.start || ''
@@ -11338,6 +11665,14 @@ var HW_WU_LINE = 'In each Write-Up Lab part, find EVERY mistake in the Red pen (
    easy to read"): the heading, each lab's stations as a numbered list, then WHAT TO DO as numbered steps: open the link,
    sign in, answer every question in the Practise tab, and what the colours mean. A lab or station the manifest cannot
    name is written by its id, as "What" is. */
+/* §hw80 (4 Dec 2026): what "done" means in a lab station, said before the pupil starts. The post is written once, when a
+   homework is set, and every homework is now set under the rule, so these are its only words. */
+var HW80_POST_STEPS = [
+  'In each homework station, open the Practise tab and answer EVERY question. This is one round.',
+  'A station is DONE when you have answered every question and at least 80% of your answers were right at your FIRST try.',
+  'If your score is under 80%, do another round. A new round opens at 06:00 on the NEXT DAY. You have three rounds, so start early.'
+];
+var HW80_POST_COLOURS = 'Your homework stations are coloured: red = not started, orange = not done yet, green = done. You have finished when every homework station is green.';
 function _hwPostText_(id, tasks, man) {
   var blocks = [], k = _hwKinds_(tasks), links = _hwLinks_(id, tasks, man).length;
   tasks.forEach(function (t) {
@@ -11355,11 +11690,11 @@ function _hwPostText_(id, tasks, man) {
                       : k.wu ? 'Open the link below. It opens your homework parts in the Write-Up Lab.'
                       : 'Open the link below. It opens your homework sets in Bio English Lab.');
   steps.push(HW_SIGNIN_LINE);
-  if (k.labs) steps.push('In each homework station, open the Practise tab and answer EVERY question. A station is done only when every question is answered.');
+  if (k.labs) steps = steps.concat(HW80_POST_STEPS);
   if (k.eng) steps.push(k.labs || k.wu ? 'In Bio English Lab, answer EVERY question in each set.'
                                : 'Answer EVERY question in each set. A set is done only when every question is answered.');
   if (k.wu) steps.push(HW_WU_LINE);
-  if (k.labs) steps.push('Your homework stations are coloured: red = not started, orange = part done, green = done. You have finished when every homework station is green.');
+  if (k.labs) steps.push(HW80_POST_COLOURS);
   else if (k.wu) steps.push('Your homework parts are coloured: red = not started, orange = part done, green = done. You have finished when every homework part is green.');
   out.push('WHAT TO DO\n' + steps.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n'));
   return out.join('\n\n');
@@ -11479,10 +11814,10 @@ function _hwByDue_(hw, email, s, index, extra, man, now) {
   hw.tasks.forEach(function (t) {
     var x = (X[t.labId] || {})[email] || { t: {} };
     (t.stationIds || []).forEach(function (sid) {
-      var one = _hwScoreOne_({ tasks: [{ labId: t.labId, stationIds: [sid] }] }, email, index, man);
+      var one = _hwScoreOne_(_hwPart_(hw, t.labId, sid), email, index, man);
       if (one.missing.length || !one.total) return;                     /* not scored by the list either */
       n += one.total;
-      var p = x.t[sid] || [0, 0], T0 = Number(p[0]) || 0, F = Number(p[1]) || 0;
+      var p = _hwPartTimes_(x.t[sid], hw.rule, t.labId), T0 = p[0], F = p[1];
       if (T0 && Math.abs(T0) <= D) began = true;
       if (one.state !== 'done') return;                                 /* not finished: nought (what of it was done by then is not kept) */
       if (F && Math.abs(F) <= D) { d += one.total; began = true; }
@@ -11498,10 +11833,10 @@ function _hwAtDueOne_(hw, email, index, extra, man, D) {
   hw.tasks.forEach(function (t) {
     var x = (extra[t.labId] || {})[email] || { t: {} };
     (t.stationIds || []).forEach(function (sid) {
-      var one = _hwScoreOne_({ tasks: [{ labId: t.labId, stationIds: [sid] }] }, email, index, man);
+      var one = _hwScoreOne_(_hwPart_(hw, t.labId, sid), email, index, man);
       if (one.missing.length || !one.total) return;
       n += one.total;
-      var p = x.t[sid] || [0, 0];
+      var p = _hwPartTimes_(x.t[sid], hw.rule, t.labId);
       if (Number(p[1]) > D || Number(p[0]) > D) return;
       d += one.done;
     });
@@ -11598,11 +11933,13 @@ function sendDueSummaries() {
     if (r.due && now - new Date(r.due).getTime() > WEEK) return;
     var lines = h.pupils.map(function (p) {
       return (p.state === 'done' ? '✓ ' : p.state === 'partly' ? '~ ' : p.state === 'tried' ? '○ ' : '✗ ') +
-             (p.name || '') + ' (' + (p.cls || '') + ')   ' + p.done + '/' + p.total;
+             (p.name || '') + ' (' + (p.cls || '') + ')   ' + p.done + '/' + p.total +
+             (p.v === 'help' ? '   NEEDS HELP: three rounds under 80% in a station' : '');   /* §hw80 */
     });
     var body = h.title + ' — ' + h.who + ', due ' + r.dueText + '\n' + h.what + '\n\n' +
       'Finished: ' + h.tally.done + '    Part way: ' + h.tally.partly + '    Tried, none right yet: ' + (h.tally.tried || 0) +
-      '    Not started: ' + h.tally.none + '\n\n' +
+      '    Not started: ' + h.tally.none + (h.rule ? '    Needs help: ' + (h.tally.help || 0) : '') + '\n' +
+      (h.rule ? 'A station is done when every question was tried and at least 80% were right at the first try of a round. Needs help: three rounds under 80% in a station.\n' : '') + '\n' +
       (lines.join('\n') || 'Nobody on the roster matches this any more.') +
       (page ? '\n\nThe teacher page has the detail: ' + page.replace(/\?page=teachers$/, '?page=homework') : '');
     try {
@@ -11711,17 +12048,22 @@ function _hwRemindWho_(hw, pupils, ids, man, index) {
   for (var i = 0; i < hw.tasks.length; i++) {
     if (!man || !man.labs || !man.labs[hw.tasks[i].labId]) return { wait: true };
   }
-  var late = 0, out = [];
+  var late = 0, out = [], help = 0;
   (pupils || []).forEach(function (p) {
     var s = _hwScoreOne_(hw, p.email, index, man);
     if (!s.total || s.state === 'done') return;                  /* finished, or nothing left that can be scored */
     late++;
     var c = ids[p.email];
-    if (c && c.userId && c.courseId === hw.course && out.indexOf(c.userId) < 0) out.push(c.userId);   /* in the course it was posted to; each id once */
+    if (!(c && c.userId && c.courseId === hw.course && out.indexOf(c.userId) < 0)) return;   /* in the course it was posted to; each id once */
+    out.push(c.userId);
+    /* §hw80 (Daniel, 4 Dec 2026: "reminders should go to pupils who need help, since they need to complete the labs they
+       could not complete … but maybe phrase it differently"): they are reminded like the others, and the reminder
+       carries a sentence for them (_hwRemindBody_) */
+    if (s.r80 && s.r80.help) help++;
   });
   if (!late) return { ids: [], said: 'not needed: everyone had finished' };
   if (!out.length) return { ids: [], said: 'not sent: the students who have not finished are not in this Google Classroom course' };
-  return { ids: out };
+  return { ids: out, help: help };
 }
 /* "Friday 3 October at 17:00": the due time in the school's zone, in English whatever the account's language. */
 function _hwDueWords_(ms) {
@@ -11731,14 +12073,19 @@ function _hwDueWords_(ms) {
 }
 /* The announcement. Plain words for EAL readers, the same for both reminders; every link on its own line with nothing
    after it (a full stop glued to an address can break the station it opens), and the same links as materials. */
-function _hwRemindBody_(hw, studentIds, man) {
+var HW80_REMIND_LINE = 'In each homework station, answer EVERY question in the Practise tab. A station is done when at least 80% of your answers were right at your first try. If your score was under 80%, do another round: a new round opens at 06:00 on the next day.';
+var HW80_REMIND_HELP = 'If you have used three rounds in a station and the station is not done: ask your teacher for help. Then do another round.';
+/* `help` (§hw80): how many of these pupils have used three rounds in a station that is not done: the sentence for them is
+   added then (one announcement goes to them all, so it is worded as "If you have …") */
+function _hwRemindBody_(hw, studentIds, man, help) {
   var links = _hwLinks_(hw.id, hw.tasks, man);
   var text = ['Reminder: your homework "' + hw.title + '" is due on ' + _hwDueWords_(_hwMs_(hw.due)) + '. You have not finished it yet.'];
   if (links.length === 1) text.push('Open it here: ' + links[0].url);
   else if (links.length) text = text.concat(['Open it here:'], links.map(function (x) { return '• ' + x.name + ': ' + x.url; }));
   /* what "finished" means, as the post says it (2 Oct 2026) */
   var k = _hwKinds_(hw.tasks);
-  if (k.labs) text.push('Answer EVERY question in the Practise tab of each homework station. You have finished when every homework station is green.');
+  if (k.labs && hw.rule === HW_RULE80) { text.push(HW80_REMIND_LINE); if (help > 0) text.push(HW80_REMIND_HELP); }
+  else if (k.labs) text.push('Answer EVERY question in the Practise tab of each homework station. You have finished when every homework station is green.');
   if (k.eng) text.push((k.labs || k.wu ? 'In Bio English Lab, answer' : 'Answer') + ' EVERY question in each homework set.');
   if (k.wu) text.push(HW_WU_LINE);
   text.push(HW_SIGNIN_LINE);
@@ -11842,7 +12189,7 @@ function _hwRemindRun_(now) {
     _hwClaimKeep_(j.hw.id, j.k, { t: j.hw.title, h: _hwIdsHash_(who.ids), n: who.ids.length, at: now });   /* what this post will be, for _hwRemindSettle_ */
     var said;
     try {
-      Classroom.Courses.Announcements.create(_hwRemindBody_(j.hw, who.ids, man), j.hw.course);
+      Classroom.Courses.Announcements.create(_hwRemindBody_(j.hw, who.ids, man, who.help), j.hw.course);
       said = who.ids.length; posted++;
     } catch (e) {
       said = 'not sent: ' + _hwWhyNot_(e);
@@ -12035,7 +12382,11 @@ function _stParse_(v) {
     var x = o[k];
     if (!EN_SID.test(k) || !Array.isArray(x)) return;
     var t = Number(x[0]) || 0, d = Number(x[1]) || 0;
-    if (isFinite(t) && isFinite(d)) out[k] = [t, d];
+    if (!(isFinite(t) && isFinite(d))) return;
+    /* §hw80 (lab stations only): [2] the moment a round first passed, [3] its newest rounds' moments. Kept only when there. */
+    var ps = Number(x[2]) || 0, R = _hw80TimesIn_(x[3]);
+    if (!isFinite(ps)) ps = 0;
+    out[k] = R ? [t, d, ps, R] : ps ? [t, d, ps] : [t, d];
   });
   return out;
 }
@@ -12044,14 +12395,23 @@ function _stParse_(v) {
    that the cell does not have yet is given the save's time as a NEGATIVE number ("at or before this save"). The cell
    comes back as it was when nothing changed, or when the new one would not fit (ST_CAP): then nothing new is kept, and
    nothing kept is lost. */
-function _stNext_(cell, before, after, now) {
-  var map = _stParse_(cell), changed = false;
-  Object.keys(after || {}).forEach(function (id) {
+function _stNext_(cell, before, after, now, more) {
+  var map = _stParse_(cell), changed = false, ids = Object.keys(after || {});
+  if (more) Object.keys(more).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+  ids.forEach(function (id) {
     if (!EN_SID.test(id)) return;
-    var a = after[id] || {}, b = (before && before[id]) || {}, had = map[id] || [0, 0], x = [had[0], had[1]];
+    var a = (after && after[id]) || {}, b = (before && before[id]) || {}, had = map[id] || [0, 0];
+    var x = [had[0], had[1], Number(had[2]) || 0, had[3] || null];
     if (!x[0] && (a.tried || a.done)) x[0] = (b.tried || b.done) ? -now : now;
     if (!x[1] && a.done) x[1] = b.done ? -now : now;
-    if (x[0] !== had[0] || x[1] !== had[1]) { map[id] = x; changed = true; }
+    /* §hw80: `more` (_hw80More_, lab saves only): when a round first passed, and when each round was begun and finished */
+    var m = more ? more[id] : null;
+    if (m) {
+      if (!x[2] && m.pass) x[2] = m.passBefore ? -now : now;
+      if (m.sig && m.rounds.length) x[3] = _hw80TimesNext_(x[3], m, now);
+    }
+    var nx = x[3] ? x : x[2] ? [x[0], x[1], x[2]] : [x[0], x[1]];
+    if (JSON.stringify(nx) !== JSON.stringify(had)) { map[id] = nx; changed = true; }
   });
   var was = String(cell == null ? '' : cell);
   if (!changed) return was;
@@ -12297,9 +12657,9 @@ function _hwHabitCell_(hw, email, index, extra, man, ids, now) {
   hw.tasks.forEach(function (t) {
     var x = (extra[t.labId] || {})[email] || { t: {}, f: {} }, idx = index[t.labId], rec = idx ? idx[email] : null;
     (t.stationIds || []).forEach(function (sid) {
-      var one = _hwScoreOne_({ tasks: [{ labId: t.labId, stationIds: [sid] }] }, email, index, man);
+      var one = _hwScoreOne_(_hwPart_(hw, t.labId, sid), email, index, man);
       if (one.missing.length || !one.total) return;                       /* not scored by the list either */
-      parts.push(x.t[sid] || [0, 0]);
+      parts.push(_hwPartTimes_(x.t[sid], hw.rule, t.labId));             /* §hw80: finished = the rule's own moment */
       var qn = t.labId === WRITEUP_ID ? (wuQ[sid] || 0) : one.total;
       q += qn;
       f += Math.min(Number(x.f[sid]) || 0, qn);
