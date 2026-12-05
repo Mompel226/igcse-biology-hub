@@ -3163,7 +3163,7 @@ var BOOT = __BOOT__;
         var ks=Object.keys(cl).sort(cmpClass), n=h.pupils.length;
         return n+' chosen pupil'+(n===1?'':'s')+(ks.length?' in '+ks.join(', '):''); }
       /* §hw80: what "done" means for this homework, in its opened card (the rule it was set with stays its rule) */
-      var HW80_SAYS='✅ Done, in a lab station: every question tried and at least 80% right at the first try of one round. Under 80%: another round, which opens at 06:00 the next day. After three rounds under 80% the pupil needs help (they can still do another round).';
+      var HW80_SAYS='✅ Done, in a lab station: every question tried and at least 80% right at the first try of one round. Under 80%: another round, which opens at 06:00 the next day. After three rounds under 80% the pupil needs help (they can still do another round). A station with a Quick check is done only when it is passed too, and the 80% is of its other questions.';
       var HW80_OLD='✅ Set before 4 Dec 2026, so done is its older rule: every question right, in any round. A station with a round at 80% right at the first try counts as done too.';
       function card(h){
         var n=h.pupils.length, d=h.tally.done, pa=h.tally.partly, tr=h.tally.tried||0, z=h.tally.none, op=!!hState.expand[h.id], rm=h.remind||null;
@@ -4098,7 +4098,7 @@ var BOOT = __BOOT__;
   var haState = { cls:'all', whose:null, when:'all', q:'', open:null, fold:{}, secF:{}, more:{}, sel:{}, fu:{}, sort:'follow', ans:false }, haTimer = null, haD = null;
   var HA_ACT = {}, HA_WAIT = {}, HA_WHY = {};
   var HA_KIND = { mcq:'Multiple choice', blank:'Fill the gaps', sort:'Sort into groups', order:'Put in order', match:'Match the pairs', drag:'Drag & drop',
-                  grid:'Tick the table', hotspot:'Click on the picture', ph:'Set the pH',
+                  grid:'Tick the table', hotspot:'Click on the picture', ph:'Set the pH', quick:'Quick check, against the clock',
                   pick:'Choose the answer that scores', choose:'Choose the words that score', build:'Build the answer', fix:'Change the words that do not score',
                   trim:'Strike out what scores nothing', gap:'Write the missing words', mark:'Mark an answer', exam:'Write an exam answer', kw:'Choose the keyword' };
   var HA_CMD = ['State','Describe','Explain','Suggest','Calculate','Compare','Define','Outline','Predict','Evaluate','Identify','Name','Give','Determine','Discuss','Sketch','Deduce'];
@@ -4196,6 +4196,18 @@ var BOOT = __BOOT__;
       case 'fix': i=0; return '<p class="ha-passage">'+haE(a.text||'').replace(/\{([^}]*)\}/g, function(_,w){ var f = ans && ans.f ? ans.f[i++] : null;
           return f ? '<s class="ha-wrong">'+w+'</s> <span class="ha-choice ok">'+esc(f)+'</span>' : '<span class="ha-uline">'+w+'</span>'; })+'</p>'+
           (!ans && a.fixOpts ? a.fixOpts.map(function(L2,k){ return '<div class="ha-lbl">Choices for word '+(k+1)+'</div>'+haToks(L2); }).join('') : '');
+      /* a timed quick check (5 Dec 2026): its rule, then every question by group; with the answers, the right words green */
+      case 'quick':
+        var qt = a.tags||{}, qp = a.pick||{}, qi = a.items||[], qr = ans && ans.r ? ans.r : null, qn = 0, qs = +a.secs||0;
+        Object.keys(qp).forEach(function(t){ qn += +qp[t]||0; });
+        var qtime = function(s){ return Math.floor(s/60)+':'+('0'+Math.round(s%60)).slice(-2); };
+        return '<p class="ha-task">Each pupil answers '+qn+' of these '+qi.length+' questions, in a new order, each with two answers. It is right when at least '+esc(a.pass)+' answers are right within '+qtime(qs)+
+          (+a.more>1 ? ' ('+qtime(qs*a.more)+' for a pupil with the Accommodation)' : '')+'. Practice before it has no clock and is not recorded.</p>'+
+          Object.keys(qt).map(function(t){
+            var rows = []; qi.forEach(function(it, j){ if (it.tag===t) rows.push([it, j]); });
+            return '<div class="ha-lbl">'+esc(qt[t])+' ('+(+qp[t]||0)+' of '+rows.length+' asked)</div>'+rows.map(function(x){ var r = qr ? qr[x[1]] : null;
+              return '<p class="ha-task">'+haE(String(x[0].say))+'</p>'+haToks(x[0].opts, r ? function(o){ return o===r; } : null); }).join('');
+          }).join('');
       case 'build':
         if (ans && ans.o) return '<div class="ha-lbl">The answer that scores, built</div><p class="ha-built">'+ans.o.map(haE).join(' ')+'</p>';
         return a.pieces ? '<div class="ha-lbl">Pieces to build with</div>'+haToks(a.pieces) : '';

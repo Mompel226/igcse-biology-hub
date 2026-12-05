@@ -57,7 +57,7 @@ window.HUB = {
       topics:[ {no:7,t:'Human nutrition'}, {no:9,t:'Transport in animals'}, {no:10,t:'Diseases and immunity'},
                {no:11,t:'Gas exchange'}, {no:12,t:'Respiration'}, {no:13,t:'Excretion'},
                {no:14,t:'Coordination and response'}, {no:15,t:'Drugs'}, {no:16,t:'Reproduction'} ],
-      status:'live', url:'https://nlcsbiology.com/human-body-hub/', detail:'5 labs open · 4 being built',
+      status:'live', url:'https://nlcsbiology.com/human-body-hub/', detail:'6 labs open · 3 being built',
       accent:'#FF5C5C', tone:'dark', focus:'50% 40%',
       alt:'The heart and lungs with their vessels, from Bourgery and Jacob\'s anatomy of the 1830s, shown in red' },
 

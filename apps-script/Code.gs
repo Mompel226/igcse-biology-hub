@@ -64,7 +64,7 @@ var SHEET_ID = 'PASTE_YOUR_SHEET_ID_HERE';
 /* What edition of this script is deployed: shown by the health check (open the /exec address in
    a browser). Change the date when the script changes in a way a teacher should be able to
    confirm has reached the deployment. */
-var SCRIPT_EDITION = '4 Dec 2026 — homework: done at 80% right at the first try';
+var SCRIPT_EDITION = '5 Dec 2026 — the Excretion Lab and its quick check';
 
 /* Sign-in — needed for ANY work to be recorded. The OAuth Client ID from Google Cloud: the SAME
    string as `googleClientId` in every lab's js/config.js. It ends .apps.googleusercontent.com. To
@@ -195,7 +195,7 @@ var LABS = [
   { id:'immunity-lab',        name:'Immunity',         topic:'10 · Diseases and immunity',         questions:59 },
   { id:'gas-exchange-lab',    name:'Gas exchange',     topic:'11 · Gas exchange in humans',        questions:68 },
   { id:'respiration-lab',     name:'Respiration',      topic:'12 · Respiration',                   questions:85 },
-  { id:'excretion-lab',       name:'Excretion',        topic:'13 · Excretion in humans',           questions:0 },
+  { id:'excretion-lab',       name:'Excretion',        topic:'13 · Excretion in humans',           questions:46 },
   { id:'coordination-lab',    name:'Coordination',     topic:'14 · Coordination and response',     questions:0 },
   { id:'drugs-lab',           name:'Drugs & AMR',      topic:'15 · Drugs',                         questions:0 },
   { id:'reproduction-lab',    name:'Reproduction',     topic:'16 · Reproduction',                  questions:0 },
@@ -446,7 +446,7 @@ function doPost(e) {
       var hereBefore = String(row[LAB_SNAP - 1] || '');
       /* §hw80: the row's rounds as they stood before this save, so a round that was already there is never dated now */
       var h80Before = null;
-      try { h80Before = _hw80Rounds_(_rParse_(row[LAB_ROUNDS - 1]), String(row[LAB_FIRST - 1] || ''), hereBefore); } catch (eB) { h80Before = null; }
+      try { h80Before = _hw80Rounds_(_rParse_(row[LAB_ROUNDS - 1]), String(row[LAB_FIRST - 1] || ''), hereBefore, _hw80Gates_(stMan, lab.id)); } catch (eB) { h80Before = null; }
       var got = _snapMerge_(hereBefore, String(row[LAB_FIRST - 1] || ''), String(row[LAB_BEST - 1] || ''),
                             String(d.snap || '').slice(0, 45000), String(d.first || '').slice(0, 45000), String(d.best || '').slice(0, 45000), oldPage);
       row[LAB_SNAP - 1] = _plain_(got.here);
@@ -482,7 +482,7 @@ function doPost(e) {
          written in this same write. Never a reason for a save to fail: if anything goes wrong the cell stays as it was. */
       try {
         var h80 = null;
-        try { h80 = h80Before ? _hw80More_(h80Before, _hw80Rounds_(rounds.P, got.first, got.here), rounds.current) : null; } catch (eH) { h80 = null; }
+        try { h80 = h80Before ? _hw80More_(h80Before, _hw80Rounds_(rounds.P, got.first, got.here, _hw80Gates_(stMan, lab.id)), rounds.current) : null; } catch (eH) { h80 = null; }
         row[LAB_TIMES - 1] = _stNext_(row[LAB_TIMES - 1], _stLabState_(lab.id, who.email, perBefore, stMan),
                                       _stLabState_(lab.id, who.email, row[13], stMan), +row[10], h80);
       } catch (eT) {}
@@ -4363,6 +4363,7 @@ function _ownHomework_(email, cls) {
           /* §hw80: what the lab page needs to say the rule's summary and to hold "Start this station again" (homework.js) */
           var v = s.r80 && s.r80.st[0];
           if (v) o.r80 = { v: v.state, used: v.used, opens: v.opens, go: v.go, full: v.full ? 1 : 0, f: v.f, need: v.need, help: v.help ? 1 : 0 };
+          if (v && v.g) { o.r80.g = v.g; o.r80.q = v.q; }   /* §qk: the Quick check's places, and where it stands */
           stations.push(o);
         });
       });
@@ -5036,9 +5037,10 @@ function _frontDoorHealth_() {
 var T_HUB_SCHEDULE   = '⏰ Hub schedule';
 var HUB_SCHEDULE_KEY = 'HUB_SCHEDULE_JSON';
 var TEST_SNAP_SECONDS = 60;   /* one read of a test spreadsheet serves every student for this long */
-var TEST_SNAP_KEY = 'tsnap6:';   /* + the spreadsheet's id: bump when the snapshot's shape changes (4: fb, names; 5: at, exp;
+var TEST_SNAP_KEY = 'tsnap7:';   /* + the spreadsheet's id: bump when the snapshot's shape changes (4: fb, names; 5: at, exp;
    6: fba, 30 Oct 2026 — first shipped without a bump, and a light read keeps an old copy's fields while the schedule's text
-   is the same, so a copy without `fba` never gained it and the teacher page's Feedback answers button never showed) */
+   is the same, so a copy without `fba` never gained it and the teacher page's Feedback answers button never showed;
+   7: classLengths, 4 Dec 2026) */
 var FEEDBACK_CARD_DAYS = 5;   /* the "New feedback" card: this many days after a release, then it goes (26 Sep 2026,
                                  Daniel) — the feedback itself stays reachable from My assessments. Longer while its
                                  review is still to write: until the pupil hands it in, also after its due day, and also
@@ -5280,6 +5282,8 @@ function _readTestSnapshot_(id, open) {
   });
   return { title: title, url: url, activeId: String(mirror.activeId || ''), timerMode: String(mirror.timerMode || ''),
            timeLimitMinutes: Number(mirror.timeLimitMinutes) || 90,
+           /* Test System v4.169: each class's own test length now, { class: minutes }; {} from an older Test System */
+           classLengths: (mirror.classLengths && typeof mirror.classLengths === 'object' && !Array.isArray(mirror.classLengths)) ? mirror.classLengths : {},
            versions: versions, seats: seats, live: live, done: done, fb: fb, names: names, at: readAt, exp: fbEnd,
            mh: _hubHash_(raw), wr: readAt,
            fba: mirror.fba === true };   /* Test System v4.152: its feedback questions have answers (the teacher page's button) */
@@ -5406,7 +5410,7 @@ function _testFor_(snap, email, now) {
   var cw = _classWindow_(e.classes, seat.c);
   var rel  = ov[0] || cw[0] || _ms_(e.releaseAt);
   var lock = ov[1] || cw[1] || _ms_(e.lockoutAt);
-  lock = _extraClose_(lock, rel, seat.x, snap.timerMode, snap.timeLimitMinutes);
+  lock = _extraClose_(lock, rel, seat.x, snap.timerMode, _classLength_(snap.classLengths, seat.c) || snap.timeLimitMinutes);
   /* copies the form's own gate: Begin is enabled only once a start time EXISTS and has passed
      (getTestBootstrap's `released`). No start time at all is not "open" — the form says "Waiting for
      your teacher to start the test" until one is set or ⏰ Start now is pressed. */
@@ -5437,7 +5441,25 @@ function _classWindow_(map, cls) {
   return e ? [_ms_(e.releaseAt), _ms_(e.lockoutAt)] : [0, 0];
 }
 
-/* copies _windowExtraClose_: only in "window" timer mode is extra time added to the close */
+/* copies _lengthFor_ for a pupil who has not begun, as _windowExtraClose_ asks it: the class's own test length now, in
+   minutes, or 0 when the class has the school's. The Test System publishes them as classLengths since its v4.169
+   (4 Dec 2026). Before that this script knew only the school's length, so with no start time the card of a pupil with
+   extra time closed before their paper did. The class is matched as _classLengthHist_ matches it: its own key first,
+   then the same label ignoring case and spaces. */
+function _classLength_(map, cls) {
+  cls = String(cls == null ? '' : cls).trim();
+  if (!cls || !map || typeof map !== 'object') return 0;
+  var m = map[cls];
+  if (m == null) {
+    var norm = function (x) { return String(x == null ? '' : x).trim().toLowerCase().replace(/\s+/g, ''); };
+    for (var key in map) if (map.hasOwnProperty(key) && norm(key) === norm(cls)) { m = map[key]; break; }
+  }
+  m = Number(m);
+  return m > 0 ? m : 0;
+}
+
+/* copies _windowExtraClose_: only in "window" timer mode is extra time added to the close; with no start time it is a
+   share of the test length, the class's own (_classLength_) or else the school's */
 function _extraClose_(lockoutMs, releaseMs, pct, mode, limitMin) {
   if (!lockoutMs) return lockoutMs;
   if (String(mode) !== 'window') return lockoutMs;
@@ -7890,34 +7912,64 @@ var HW80_OPEN_MIN = 6 * 60;          /* a new round opens at 06:00, the school's
 var HW80_TIMES_KEPT = 12;            /* each station keeps the moments of its newest rounds */
 /* the questions that must be right at the first check: 80% of n, rounded up (whole numbers: 4n/5 is exact) */
 function _hw80Need_(n) { n = Math.floor(Number(n) || 0); return n > 0 ? Math.ceil(n * 4 / 5) : 0; }
-/* one round's letters against a station of n questions: { f right at the first check, tried, full: every question tried, pass } */
-function _hw80Read_(l, n) {
-  l = String(l || ''); n = Math.floor(Number(n) || 0);
-  var f = 0, tried = 0;
-  for (var i = 0; i < n; i++) { var c = l.charAt(i); if (c === 'f') f++; if (c === 'f' || c === '1' || c === 't') tried++; }
-  var full = n > 0 && tried >= n;
-  return { f: f, tried: tried, full: full, pass: full && f >= _hw80Need_(n) };
+/* one round's letters against a station of n questions: { f right at the first check, tried, full: every question tried, pass }.
+   §qk (5 Dec 2026, Daniel: the Quick check "is kind of its own thing … only if that one is marked as done … the practice
+   section … is considered complete"): `g`, the places of the station's Quick checks (the hub list's `gate`), stay out of
+   the count, so f, tried, full and the 80% are of the other m questions, and the answer adds m and g (every Quick check
+   right in this round, at any check). Without `g` the answer is exactly as before. labs-shared/engine/homework.js read()
+   is the same function. */
+function _hw80Read_(l, n, g) {
+  l = String(l || ''); n = Math.floor(Number(n) || 0); g = g && g.length ? g : null;
+  var f = 0, tried = 0, m = 0, ok = true;
+  for (var i = 0; i < n; i++) {
+    var c = l.charAt(i);
+    if (g && g.indexOf(i) >= 0) { if (c !== 'f' && c !== '1') ok = false; continue; }
+    m++; if (c === 'f') f++; if (c === 'f' || c === '1' || c === 't') tried++;
+  }
+  var full = m > 0 && tried >= m, o = { f: f, tried: tried, full: full, pass: full && f >= _hw80Need_(m) };
+  if (g) { o.m = m; o.g = ok; }
+  return o;
+}
+/* §qk: the Quick checks of a lab's stations, from the hub list (tools/stations-manifest.mjs writes `gate`, the places of a
+   station's questions of type 'quick'): { station id: { sig, g } }. They count only under that fingerprint: an older
+   version of the station had none there. */
+function _hw80Gates_(man, labId) {
+  var lm = man && man.labs ? man.labs[labId] : null, out = {};
+  ((lm && lm.stations) || []).forEach(function (s) {
+    if (s && s.id && s.gate && s.gate.length) out[s.id] = { sig: String(s.sig || ''), g: s.gate.map(function (x) { return Math.floor(Number(x)); }) };
+  });
+  return out;
 }
 /* What one lab row's kept rounds say, station by station: { id: { by: { fingerprint: { n, span, rounds: [{ r (its
    number, from round 1), k (rounds folded into it), f, tried, full, pass }] } }, letters: its first round or the round on
    the page passes, by the letters alone } }. `P` is a parsed Rounds cell (_rParse_); a station's questions are counted
    from its fingerprint ("<count>:<hash>"). No prototype: a station may be called "constructor". */
-function _hw80Rounds_(P, first, here) {
+function _hw80Rounds_(P, first, here, G) {
+  G = G || {};
   var out = Object.create(null);
-  var st = function (id) { return out[id] || (out[id] = { by: Object.create(null), letters: false }); };
+  var st = function (id) { return out[id] || (out[id] = { by: Object.create(null), letters: false, g: false }); };
+  var gOf = function (id, sig) { var x = G[id]; return x && x.sig === String(sig) ? x.g : null; };
   (P ? P.order : []).forEach(function (key) {
-    var v = P.by[key], n = parseInt(v.sig, 10) || 0, at = 1, rounds = [];
+    var v = P.by[key], n = parseInt(v.sig, 10) || 0, at = 1, rounds = [], g = gOf(v.id, v.sig), seen = false;
     if (!n || !v.list.length) return;
     v.list.forEach(function (t) {
-      var x = _rTok_(t), r = _hw80Read_(x.l, n);
-      rounds.push({ r: at, k: x.k, f: r.f, tried: r.tried, full: r.full, pass: r.pass });
+      var x = _rTok_(t), r = _hw80Read_(x.l, n, g), ok = !g || r.g || seen;
+      /* §qk: a round whose other questions pass waits, still open, for its Quick check: it is finished, and passes, once the
+         Quick check is right, in it or in an earlier round; only the other questions can make a round fail (p80: they pass) */
+      rounds.push({ r: at, k: x.k, f: r.f, tried: r.tried, full: r.full && (!r.pass || ok), pass: r.pass && ok, p80: r.pass });
+      if (g && r.g) seen = true;
       at += x.k;
     });
+    if (seen) st(v.id).g = true;
     st(v.id).by[v.sig] = { n: n, span: at - 1, rounds: rounds };
   });
   [first, here].forEach(function (snap) {
     var H = _snapParse_(snap);
-    H.order.forEach(function (id) { var x = H.by[id]; if (_hw80Read_(x.q, parseInt(x.sig, 10) || 0).pass) st(id).letters = true; });
+    H.order.forEach(function (id) {
+      var x = H.by[id], g = gOf(id, x.sig), r = _hw80Read_(x.q, parseInt(x.sig, 10) || 0, g);
+      if (g && r.g) st(id).g = true;
+      if (r.pass && (!g || r.g || st(id).g)) st(id).letters = true;
+    });
   });
   return out;
 }
@@ -8039,10 +8091,10 @@ function _hw80More_(B, A, current) {
 }
 /* a lab row of _hwLabIndex_, its rounds and times read once: { R: _hw80Rounds_, T: the times cell }. A row built by hand
    (the times' own "done", _stLabState_) carries no cells: nothing kept, so the older rule alone decides there. */
-function _hw80Of_(rec) {
+function _hw80Of_(rec, G) {
   if (rec.h80) return rec.h80;
   var raw = rec.raw || null;
-  rec.h80 = raw ? { R: _hw80Rounds_(_rParse_(raw.rounds), raw.first, raw.here), T: _stParse_(raw.times) }
+  rec.h80 = raw ? { R: _hw80Rounds_(_rParse_(raw.rounds), raw.first, raw.here, G), T: _stParse_(raw.times) }
                 : { R: Object.create(null), T: {} };
   return rec.h80;
 }
@@ -8070,8 +8122,10 @@ function _hw80Sum_(parts) {
     if (p.state === 'again' && p.opens > 0) { if (!wait || p.opens < wait) wait = p.opens; }
     else can = true;
   });
-  return { st: parts.map(function (p) { return { lab: p.lab, id: p.id, state: p.state, used: p.used, opens: p.opens, help: p.help,
-                                                 f: p.f, need: p.need, n: p.n, go: p.go, full: p.full }; }),
+  return { st: parts.map(function (p) { var o = { lab: p.lab, id: p.id, state: p.state, used: p.used, opens: p.opens, help: p.help,
+                                                 f: p.f, need: p.need, n: p.n, go: p.go, full: p.full };
+                                        if (p.g) { o.g = p.g; o.q = p.q; }                 /* §qk */
+                                        return o; }),
            help: help, wait: can ? 0 : wait };
 }
 /* "Thu 5 Dec, 06:00": a round's opening, in the school's zone, for a teacher */
@@ -8089,13 +8143,14 @@ var HW80_PUPIL_RULE = 'A station is done when you have answered every question a
    r80.st. Plain words for EAL readers; the opening time is the school's. */
 function _hw80PupilSays_(v, now) {
   if (!v || v.state === 'done' || v.state === 'none') return '';
-  var next = v.used + 1;
-  if (v.state === 'round') return 'You are in round ' + next + '. Answer every question to finish the round.';
+  var next = v.used + 1, qk = v.q === 'todo' ? ' Pass the Quick check too.' : '';
+  if (v.state === 'round' && v.q === 'last') return 'Your answers are enough. Now pass the Quick check to finish this station.';
+  if (v.state === 'round') return 'You are in round ' + next + '. Answer every question to finish the round.' + qk;
   if (!v.used) return 'You answered this station before your teacher set the homework. Start the station again: that is round 1.';
   var said = v.help ? 'You have used ' + v.used + ' rounds. Ask your teacher for help.'
                     : 'Round ' + v.used + ': ' + (v.f == null ? 'under 80%' : v.f + ' of ' + v.n) + ' right at the first try. You need ' + v.need + '.';
   return said + (v.opens > now ? ' Round ' + next + ' opens on ' + _hwDueWords_(v.opens) + '.'
-                               : ' Round ' + next + ' is open: start the station again.');
+                               : ' Round ' + next + ' is open: start the station again.') + qk;
 }
 
 /* One pupil, one assignment. The denominator comes from the MANIFEST, never from the pupil's own
@@ -8121,7 +8176,7 @@ function _hwScoreOne_(hw, email, index, man) {
     }
     var rec = idx[email] || null;
     if (rec && rec.at > last) last = rec.at;
-    var isLab = t.labId !== ENGLISH_ID && t.labId !== WRITEUP_ID, H = isLab && rec ? _hw80Of_(rec) : null;
+    var isLab = t.labId !== ENGLISH_ID && t.labId !== WRITEUP_ID, G = isLab ? _hw80Gates_(man, t.labId) : {}, H = isLab && rec ? _hw80Of_(rec, G) : null;
     (t.stationIds || []).forEach(function (sid) {
       var k = known[sid];
       if (!k) { if (missing.indexOf(sid) < 0) missing.push(sid); return; }
@@ -8131,8 +8186,12 @@ function _hwScoreOne_(hw, email, index, man) {
       if (rule && isLab) {
         /* the rule of 4 Dec 2026: the rounds under the hub list's fingerprint decide; a pass that cannot be placed in
            time (another version of the station, or letters with no rounds kept) counts as done before it was set */
-        var sig = String(k.sig || ''), v = _hw80Verdict_(k.questions, F && F.by[sig] ? F.by[sig].rounds : [], H ? _hw80TimesOf_(H.T[sid], sig) : {}, S);
+        var sig = String(k.sig || ''), gi = G[sid] && G[sid].sig === sig ? G[sid].g : null, R = F && F.by[sig] ? F.by[sig].rounds : [];
+        /* §qk: the 80% is of the questions that are not a Quick check; the Quick check must be passed as well (q: done · last,
+           only the Quick check is left · todo) */
+        var v = _hw80Verdict_(k.questions - (gi ? gi.length : 0), R, H ? _hw80TimesOf_(H.T[sid], sig) : {}, S);
         if (v.state !== 'done' && _hw80PassOther_(F, sig)) { v.state = 'done'; v.help = false; v.opens = 0; v.f = null; }
+        if (gi) { var lr = R.length ? R[R.length - 1] : null; v.g = gi; v.q = (v.state === 'done' || (F && F.g)) ? 'done' : (lr && lr.p80 ? 'last' : 'todo'); }
         v.lab = t.labId; v.id = sid;
         parts.push(v);
         if (v.tried) began = true;
@@ -8484,10 +8543,11 @@ function _hwFit_(x, n) { x = String(x || '').slice(0, n); while (x.length < n) x
    (a lab's whole list is more than one cache entry holds), under the lab's version and the hub list's stamp. */
 /* The number of the shape _actLean_ sends. It is part of the cache key: raise it whenever _actLean_ sends another shape, so a
    paste shows at once and no copy kept under the older shape is served for six hours (2 on 21 Nov 2026: a picture's places
-   carry their id). */
-var ACT_SHAPE = 2;
+   carry their id; 3 on 5 Dec 2026: a quick check sends its groups, its rule and its questions). */
+var ACT_SHAPE = 3;
 var ACT_KEEP = { mcq: ['options', 'multi'], blank: ['text'], sort: ['bins', 'items'], order: ['items'], match: ['left', 'right'],
-                 drag: ['tokens', 'distractors'], grid: [], hotspot: ['need'], ph: ['enzyme'] };
+                 drag: ['tokens', 'distractors'], grid: [], hotspot: ['need'], ph: ['enzyme'],
+                 quick: ['tags', 'pick', 'pass', 'secs', 'more', 'items'] };
 function _actLean_(a, base) {
   var t = String((a && a.type) || ''), o = { type: t, prompt: String(a.prompt || a.text || '').slice(0, 3000) };
   (ACT_KEEP[t] || []).forEach(function (k) { if (a[k] != null) o[k] = a[k]; });
@@ -11672,6 +11732,11 @@ var HW80_POST_STEPS = [
   'A station is DONE when you have answered every question and at least 80% of your answers were right at your FIRST try.',
   'If your score is under 80%, do another round. A new round opens at 06:00 on the NEXT DAY. You have three rounds, so start early.'
 ];
+/* §qk (5 Dec 2026): said in the post and the reminders when one of the homework's stations has a Quick check */
+var HW80_QK_LINE = 'A station with a Quick check is done only when you have also passed its Quick check. Practise it first, then do the timed check.';
+function _hwHasQuick_(tasks, man) {
+  return (tasks || []).some(function (t) { var G = _hw80Gates_(man, t.labId); return (t.stationIds || []).some(function (sid) { return !!G[sid]; }); });
+}
 var HW80_POST_COLOURS = 'Your homework stations are coloured: red = not started, orange = not done yet, green = done. You have finished when every homework station is green.';
 function _hwPostText_(id, tasks, man) {
   var blocks = [], k = _hwKinds_(tasks), links = _hwLinks_(id, tasks, man).length;
@@ -11691,6 +11756,7 @@ function _hwPostText_(id, tasks, man) {
                       : 'Open the link below. It opens your homework sets in Bio English Lab.');
   steps.push(HW_SIGNIN_LINE);
   if (k.labs) steps = steps.concat(HW80_POST_STEPS);
+  if (k.labs && _hwHasQuick_(tasks, man)) steps.push(HW80_QK_LINE);
   if (k.eng) steps.push(k.labs || k.wu ? 'In Bio English Lab, answer EVERY question in each set.'
                                : 'Answer EVERY question in each set. A set is done only when every question is answered.');
   if (k.wu) steps.push(HW_WU_LINE);
@@ -12084,7 +12150,7 @@ function _hwRemindBody_(hw, studentIds, man, help) {
   else if (links.length) text = text.concat(['Open it here:'], links.map(function (x) { return '• ' + x.name + ': ' + x.url; }));
   /* what "finished" means, as the post says it (2 Oct 2026) */
   var k = _hwKinds_(hw.tasks);
-  if (k.labs && hw.rule === HW_RULE80) { text.push(HW80_REMIND_LINE); if (help > 0) text.push(HW80_REMIND_HELP); }
+  if (k.labs && hw.rule === HW_RULE80) { text.push(HW80_REMIND_LINE); if (_hwHasQuick_(hw.tasks, man)) text.push(HW80_QK_LINE); if (help > 0) text.push(HW80_REMIND_HELP); }
   else if (k.labs) text.push('Answer EVERY question in the Practise tab of each homework station. You have finished when every homework station is green.');
   if (k.eng) text.push((k.labs || k.wu ? 'In Bio English Lab, answer' : 'Answer') + ' EVERY question in each homework set.');
   if (k.wu) text.push(HW_WU_LINE);

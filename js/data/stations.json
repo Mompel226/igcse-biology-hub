@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-01T11:27:01.958Z",
+  "generated": "2026-12-05T01:56:12.969Z",
   "labs": {
     "digestion-lab": {
       "name": "Digestion Lab",
@@ -1027,6 +1027,72 @@
           "questions": 8,
           "sig": "8:surti3",
           "syl": "12.2.1,12.3.1,12.3.4|12.3.2|12.2.1,12.3.3,12.3.4|12.2.2,12.3.3|12.2.1,12.3.4|12.2.2,12.3.2,12.3.4|12.2.1,12.3.1|12.2.1,12.3.1"
+        }
+      ]
+    },
+    "excretion-lab": {
+      "name": "Excretion Lab",
+      "tab": "Excretion",
+      "questions": 46,
+      "stations": [
+        {
+          "id": "excreted",
+          "name": "What is excreted, and where",
+          "questions": 6,
+          "sig": "6:15vu8bb",
+          "syl": "1.1.1|1.1.1,7.2.2|13.1.1|13.1.2|13.1.2|1.1.1"
+        },
+        {
+          "id": "liver",
+          "name": "In the liver: assimilation and deamination",
+          "questions": 5,
+          "sig": "5:h9pkye",
+          "syl": "13.1.8|13.1.7,9.3.6|13.1.7|13.1.6|13.1.7"
+        },
+        {
+          "id": "urea",
+          "name": "Urea in the blood",
+          "questions": 5,
+          "sig": "5:1njyxor",
+          "syl": "13.1.9|9.4.3,3.2.1|9.1.3,9.3.3|13.1.2|13.1.9"
+        },
+        {
+          "id": "system",
+          "name": "The urinary system",
+          "questions": 5,
+          "sig": "5:8geo6a",
+          "syl": "13.1.3|13.1.3|13.1.3|13.1.3|13.1.2,13.1.3"
+        },
+        {
+          "id": "kidney",
+          "name": "Inside a kidney",
+          "questions": 5,
+          "sig": "5:3n31ol",
+          "syl": "13.1.4|13.1.4|13.1.4,13.1.3|13.1.5|13.1.4,13.1.5"
+        },
+        {
+          "id": "nephron",
+          "name": "The nephron at work",
+          "questions": 8,
+          "sig": "8:17tjbkj",
+          "syl": "13.1.5|13.1.5|13.1.5|13.1.5|13.1.5|13.1.5|13.1.5|13.1.5",
+          "gate": [
+            7
+          ]
+        },
+        {
+          "id": "urine",
+          "name": "Urine: what it contains, and its volume",
+          "questions": 5,
+          "sig": "5:1xdmc80",
+          "syl": "13.1.2,13.1.5|13.1.2|13.1.5|13.1.2|13.1.2"
+        },
+        {
+          "id": "failure",
+          "name": "When kidneys fail: dialysis and a transplant",
+          "questions": 7,
+          "sig": "7:12tezd",
+          "syl": "3.1.1,13.1.9|3.1.1|3.1.1,13.1.5|||3.1.1,3.1.5|"
         }
       ]
     }
