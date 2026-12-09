@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-05T01:56:12.969Z",
+  "generated": "2026-12-09T00:24:06.702Z",
   "labs": {
     "digestion-lab": {
       "name": "Digestion Lab",
@@ -1033,14 +1033,14 @@
     "excretion-lab": {
       "name": "Excretion Lab",
       "tab": "Excretion",
-      "questions": 46,
+      "questions": 45,
       "stations": [
         {
           "id": "excreted",
           "name": "What is excreted, and where",
-          "questions": 6,
-          "sig": "6:15vu8bb",
-          "syl": "1.1.1|1.1.1,7.2.2|13.1.1|13.1.2|13.1.2|1.1.1"
+          "questions": 10,
+          "sig": "10:4ek5v5",
+          "syl": "1.1.1|1.1.1,7.2.2|13.1.1|13.1.2|13.1.2|1.1.1|13.1.9|9.4.3,3.2.1|9.1.3,9.3.3|13.1.2"
         },
         {
           "id": "liver",
@@ -1048,13 +1048,6 @@
           "questions": 5,
           "sig": "5:h9pkye",
           "syl": "13.1.8|13.1.7,9.3.6|13.1.7|13.1.6|13.1.7"
-        },
-        {
-          "id": "urea",
-          "name": "Urea in the blood",
-          "questions": 5,
-          "sig": "5:1njyxor",
-          "syl": "13.1.9|9.4.3,3.2.1|9.1.3,9.3.3|13.1.2|13.1.9"
         },
         {
           "id": "system",
