@@ -13,6 +13,8 @@
   var t=''; try { t=localStorage.getItem('biology.theme')||''; } catch(e){}
   if (t!=='light' && t!=='dark') { try { t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'; } catch(e){ t='dark'; } }
   document.documentElement.setAttribute('data-theme', t);
+  /* ✓ ~ ✗ in the squares, if this computer switched them on (the squares' key; localStorage "labs.marks", as on the pupils' pages) */
+  try { if (localStorage.getItem('labs.marks')==='on') document.documentElement.classList.add('mk-on'); } catch(e){}
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -398,6 +400,26 @@ details[open]>summary .chev{transform:rotate(90deg)}
 .sq.f{background:var(--good)}.sq.m{background:var(--warn)}.sq.t{background:var(--bad)}
 .sq.z{background:none;border-color:var(--line2);color:var(--mute)}
 .sq.later::after{content:"";position:absolute;right:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 1.5px var(--card)}
+/* ✓ ~ ✗ in each square before its number, for a teacher who switches them on ("✓ ~ ✗ for colour blindness" in the squares'
+   key; off, the squares are as before). 10 Dec 2026: colour-blind pupils asked for a tick, a wave and a cross, so that right,
+   partly right and wrong never depend on colour alone; the pupils' pages have the same switch and the same three marks
+   (labs-shared/marks/marks.js). The words stay in each square's label; the symbol is silent to a screen reader. A square grows
+   a little for "✓35+". */
+html.mk-on .sq,html.mk-on .ha-sq{min-width:21px;width:auto;padding:0 2px;box-sizing:border-box}html.mk-on .ha-sq{min-width:23px}
+html.mk-on .sq.f::before,html.mk-on .ha-sq.f::before,html.mk-on .sqkey i[data-mk="f"]::before{content:"\2713";content:"\2713" / ""}
+html.mk-on .sq.m::before,html.mk-on .ha-sq.m::before,html.mk-on .sqkey i[data-mk="m"]::before{content:"~";content:"~" / ""}
+html.mk-on .sq.t::before,html.mk-on .ha-sq.t::before,html.mk-on .sqkey i[data-mk="t"]::before{content:"\2717";content:"\2717" / ""}
+html.mk-on .sq.f::before,html.mk-on .sq.m::before,html.mk-on .sq.t::before,html.mk-on .ha-sq.f::before,html.mk-on .ha-sq.m::before,html.mk-on .ha-sq.t::before{font-weight:800;margin-right:1px}
+html.mk-on .sqkey i[data-mk]{width:15px;height:15px;border-radius:3px;font:800 9px/15px var(--mono);font-style:normal;text-align:center;color:var(--sqink);vertical-align:-3px}
+/* the switch, in each squares' key: quiet, in the key's own ink; its track the key's grey off, the "right" colour on */
+.mks{display:inline-flex;align-items:center;gap:6px;margin:0;padding:2px 0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}
+.mks:hover span:last-child{text-decoration:underline}
+.mks:focus-visible{outline:2px solid var(--chalk);outline-offset:2px;border-radius:3px}
+.mks__t{position:relative;flex:none;width:24px;height:14px;border-radius:999px;background:var(--mute);transition:background-color .15s}
+.mks__k{position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--card);transition:transform .15s}
+.mks[aria-checked="true"] .mks__t{background:var(--good)}
+.mks[aria-checked="true"] .mks__k{transform:translateX(10px)}
+@media (prefers-reduced-motion:reduce){.mks__t,.mks__k{transition:none}}
 .sq:focus-visible{outline:2px solid var(--chalk);outline-offset:1px}.sq.on{box-shadow:0 0 0 2px var(--chalk)}
 .dq__say{margin-top:8px;font-size:12px;line-height:1.45;color:var(--dim);min-height:2.9em}.dq__say b{color:var(--chalk);font-weight:600}
 .sqintro{margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--line);font-size:12px;line-height:1.45;color:var(--dim)}
@@ -1938,6 +1960,19 @@ var BOOT = __BOOT__;
   var V = window.__view, $ = V.$, esc = V.esc, r0 = V.r0, r1 = V.r1, pc = V.pc, heat = V.heat, short = V.short,
       cmpClass = V.cmpClass;
 
+  /* ✓ ~ ✗ in the squares, for colour blindness: off until a teacher turns it on in a squares' key, then kept on this computer
+     (localStorage "labs.marks", the pupils' pages' own name for it); the boot script above sets it before the page draws */
+  function mksOn(){ try { return localStorage.getItem('labs.marks')==='on'; } catch(e){ return false; } }
+  function mksSwitch(){
+    return '<span><button type="button" class="mks" role="switch" aria-checked="'+(mksOn()?'true':'false')+'" aria-label="Ticks, waves and crosses in the squares, for colour blindness">'+
+      '<span class="mks__t" aria-hidden="true"><span class="mks__k"></span></span><span aria-hidden="true">✓ ~ ✗ for colour blindness</span></button></span>'; }
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest && e.target.closest('.mks'); if (!b) return;
+    var v = !mksOn(); try { if (v) localStorage.setItem('labs.marks','on'); else localStorage.removeItem('labs.marks'); } catch(er){}
+    document.documentElement.classList.toggle('mk-on', v);
+    document.querySelectorAll('.mks').forEach(function(x){ x.setAttribute('aria-checked', v?'true':'false'); });
+  });
+
   /* ─────────────────────── Lab progress ─────────────────────── */
   var STRUGGLE = 50, STUCK_CPQ = 2, STUCK_MAX = 75;
   var pState = { grad:'all', cls:'all', q:'', sort:'attention', lab:null, labPicked:false, showRvd:false, hq:false }, pTimer = null;
@@ -2158,7 +2193,7 @@ var BOOT = __BOOT__;
         esc(s.cls||'—')+(s.cohort?' · '+esc(s.cohort.title):'')+' &nbsp;·&nbsp; <span data-tip="'+esc(avgSays(sm))+'">'+pc(sm.attain)+' average</span>',
         (anyQ?'<div class="sqintro">Open a station (<span aria-hidden="true">▸</span>) to see each question as a square, one row for each <b>round</b> '+
           '(one time through the station\u2019s questions; \u201cStart this station again\u201d or Reset begins the next). '+
-          'The colour is how the question went in that round; the number in it, how many times they pressed Check on it in that round. '+
+          'The colour is how the question went in that round (with ✓ ~ ✗ in it, if you switch them on in the key below); the number in it, how many times they pressed Check on it in that round. '+
           '<b>All rounds</b> adds the checks up. \u2715 marks a question they <b>failed again</b>: not right at the first check in round 1, and again not right at the first check in a later round.'+sqKey()+'</div>':'')+
         LABS.map(function(l){ var e=s.byLab[l.id];
           if(!e) return '<div class="dlab"><div class="dlab__h"><span class="dlab__n">'+esc(short(l.name))+'</span><span class="dlab__p" style="color:var(--mute)">not started</span></div></div>';
@@ -2182,12 +2217,12 @@ var BOOT = __BOOT__;
        A lab's question words are asked for only when a teacher opens one of its stations, then kept for this tab. */
     var SQ = { f:['f','right first time'], '1':['m','right after more checks'], t:['t','tried, not right yet'], '0':['z','not tried'] };
     function sqKey(){
-      return '<div class="sqkey"><span><i style="background:var(--good)"></i>right first time</span>'+
-        '<span><i style="background:var(--warn)"></i>right after more checks</span>'+
-        '<span><i style="background:var(--bad)"></i>tried, not right yet</span>'+
+      return '<div class="sqkey"><span><i data-mk="f" style="background:var(--good)"></i>right first time</span>'+
+        '<span><i data-mk="m" style="background:var(--warn)"></i>right after more checks</span>'+
+        '<span><i data-mk="t" style="background:var(--bad)"></i>tried, not right yet</span>'+
         '<span><i style="border:1px solid var(--line2)"></i>not tried</span>'+
         '<span><i style="background:repeating-linear-gradient(135deg,var(--track2) 0 2px,transparent 2px 4px);border:1px solid var(--line2)"></i>not kept (before 7 Oct 2026)</span>'+
-        '<span><i style="background:var(--good);border-radius:50%"></i>right in a later round</span></div>'; }
+        '<span><i style="background:var(--good);border-radius:50%"></i>right in a later round</span>'+mksSwitch()+'</div>'; }
     /* ── rounds (7 Oct 2026, Daniel: "a total checks per question, no matter the number of rounds, and per round … if they're
        failing the same questions despite the rounds") ── e.rd[station]: every round, oldest first, the round they are on
        last; each "<letters>.<checks>[*k]": the letters of the squares, then the checks at each question (0–9, a = 10 … z = 35
@@ -3989,8 +4024,8 @@ var BOOT = __BOOT__;
           r.cells.map(function(o, j){ var f = vcols[j].part!==lp; lp=vcols[j].part; return '<td class="pc'+(f?' pfirst':'')+'">'+o.html+'</td>'; }).join('')+'</tr>';
       }).join('');
       $('prlist').innerHTML = '<div class="hmcard"><div class="hmwrap"><table class="hm"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
-        '<div class="sqkey"><span><i style="background:var(--good)"></i>right at the first check</span><span><i style="background:var(--warn)"></i>right after more checks</span>'+
-        '<span><i style="background:var(--bad)"></i>tried, not right yet</span><span>number = checks</span><span>● = right in a later round</span><span>✎ = written answer</span></div></div>';
+        '<div class="sqkey"><span><i data-mk="f" style="background:var(--good)"></i>right at the first check</span><span><i data-mk="m" style="background:var(--warn)"></i>right after more checks</span>'+
+        '<span><i data-mk="t" style="background:var(--bad)"></i>tried, not right yet</span><span>number = checks</span><span>● = right in a later round</span><span>✎ = written answer</span>'+mksSwitch()+'</div></div>';
       document.querySelectorAll('#prlist .prwho').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); card(rows[+a.getAttribute('data-i')]); }); });
       document.querySelectorAll('#prlist button.prshow').forEach(function(b){ b.addEventListener('click', function(){
         var on = b.getAttribute('data-on')==='1', em = b.getAttribute('data-em'), who = '';

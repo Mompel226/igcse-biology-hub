@@ -64,7 +64,7 @@ var SHEET_ID = 'PASTE_YOUR_SHEET_ID_HERE';
 /* What edition of this script is deployed: shown by the health check (open the /exec address in
    a browser). Change the date when the script changes in a way a teacher should be able to
    confirm has reached the deployment. */
-var SCRIPT_EDITION = '9 Dec 2026 — Excretion 45: station 3 merged into station 1';
+var SCRIPT_EDITION = '10 Dec 2026 — ✓ ~ ✗ key; Open tracker: newest copy';
 
 /* Sign-in — needed for ANY work to be recorded. The OAuth Client ID from Google Cloud: the SAME
    string as `googleClientId` in every lab's js/config.js. It ends .apps.googleusercontent.com. To
@@ -88,8 +88,9 @@ var TEACHER_PAGE_URL  = '';
 
 /* Open-a-student's-tracker — optional. TRACKER_APP_URL is the /exec address of ANY one of the
    reflection deployments (they all show the same collated tracker). The teacher page's "Students"
-   tab uses it: pick a pupil, click, and their own reflection tracker opens — the same page they
-   see, which only their teachers may open for them. You do not have to edit this by hand:
+   tab opens each pupil's own reflection tracker — the same page they see, which only their teachers
+   may open for them — on the NEWEST copy, the one the tracker's 🚪 tab names (the hub's door: since
+   10 Dec 2026, _studentsTrackerBase_); this address is used only when the tracker names none. You do not have to edit this by hand:
    🧪 Biology Labs ▸ 👥 Teacher page: teachers and addresses manages it too. Empty = the Students tab
    still lists every pupil, but says the address is missing and has no Copy or Open tracker buttons. */
 var TRACKER_APP_URL   = '';
@@ -9253,7 +9254,7 @@ function studentMove(d) {
     ? (name || 'They') + ' is in none of the classes now (' + to + '). Their records stay. If they are still in the class in Google Classroom, ' +
       'remove them there too: the next import puts them back.'
     : (name || 'They') + ' moved from ' + (from || 'no class') + ' to ' + to + '. Their homework and work go with them. Move them in Google Classroom too.';
-  return { ok:true, note:note, data:_studentDirectory_(), trackerBase:_trackerAppUrl_() };
+  return { ok:true, note:note, data:_studentDirectory_(), trackerBase:_studentsTrackerBase_() };
 }
 
 /* Students ▸ a pupil's card ▸ Accommodation (Daniel, 8 Oct 2026): help for the pupils who need it, by the teacher's choice.
@@ -9297,7 +9298,7 @@ function studentAccommodation(d) {
     : (name || 'This pupil') + ' has no accommodation now: the pages work for them as for everyone else.';
   /* the cell is written: a directory that cannot be read now must not turn that into "could not be reached" */
   var dir = null, base = '';
-  try { dir = _studentDirectory_(); base = _trackerAppUrl_(); } catch (e) { dir = null; }
+  try { dir = _studentDirectory_(); base = _studentsTrackerBase_(); } catch (e) { dir = null; }
   return { ok:true, note: note + (dir ? '' : ' Press ↻ Refresh, at the top of the page, to see it on the card.'), data:dir, trackerBase:base };
 }
 
@@ -9382,7 +9383,7 @@ function studentBoarder(d) {
     return { ok:false, why:'Could not change it.' };
   } finally { if (lock) { try { lock.releaseLock(); } catch (e) {} } }
   var dir = null, base = '';
-  try { dir = _studentDirectory_(); base = _trackerAppUrl_(); } catch (e) { dir = null; }
+  try { dir = _studentDirectory_(); base = _studentsTrackerBase_(); } catch (e) { dir = null; }
   return { ok:true, note: note + (dir ? '' : ' Press ↻ Refresh, at the top of the page, to see it on the card.'), data:dir, trackerBase:base };
 }
 /* The Boarders box: a whole list at once, one pupil a line, their school email and their house (in any order: a copy of two
@@ -9445,7 +9446,7 @@ function studentBoardersFromList(d) {
   if (away) bits.push(away + ' on the list ' + (away === 1 ? 'is' : 'are') + ' not on your Students tab (pupils you do not teach), and nothing was done for them');
   if (noEmail) bits.push(noEmail + ' line' + (noEmail === 1 ? ' has' : 's have') + ' no email address, and ' + (noEmail === 1 ? 'was' : 'were') + ' left out');
   var dir = null, base = '';
-  try { dir = _studentDirectory_(); base = _trackerAppUrl_(); } catch (e) { dir = null; }
+  try { dir = _studentDirectory_(); base = _studentsTrackerBase_(); } catch (e) { dir = null; }
   return { ok:true, marked: marked, moved: moved, already: already, kept: kept.length, away: away, noEmail: noEmail,
            note: bits.join('. ') + '.' + (dir ? '' : ' Press ↻ Refresh, at the top of the page, to see them.'), data:dir, trackerBase:base };
 }
@@ -10386,7 +10387,7 @@ function uiData(which, arg) {
     if (which === 'answers')   return { ok:true, data:_labAnswers_(String(arg || '').slice(0, 40)) };     /* one lab's locked answers and the key */
     if (which === 'teachers')  return { ok:true, data:_teacherViewData_() };   /* + the 📘 model pages (14 Nov 2026) */
     if (which === 'progress')  return { ok:true, data:_labProgressData_() };
-    if (which === 'students')  return { ok:true, data:_studentDirectory_(), trackerBase:_trackerAppUrl_(), held:_heldResultsSafe_(who) };   /* + results held for this teacher to release (§held-results; only their classes, §40.248) */
+    if (which === 'students')  return { ok:true, data:_studentDirectory_(), trackerBase:_studentsTrackerBase_(), held:_heldResultsSafe_(who) };   /* + results held for this teacher to release (§held-results; only their classes, §40.248) */
     if (which === 'homework') {   /* their own homework (the owner: everyone's); + the archive banner (👥 list only) and Past years (20 Nov 2026) */
       var hd = _homeworkData_(undefined, who);
       try { hd.archive = _archiveView_(who, false); } catch (eA) { hd.archive = null; }
@@ -10558,6 +10559,27 @@ function teacherSetTrackerUrl(url) {
 function _trackerAppUrl_() {
   var u = String(_keptSetting_(TRACKER_APP_URL, 'TRACKER_APP_URL') || '').trim();
   return _isExecUrl_(u) ? u.replace(/\?.*$/, '') : '';
+}
+/* The Students tab's "Open tracker" (10 Dec 2026; Daniel: "when a click is performed by a teacher from that specific location,
+   it loads as fast as it can"): the NEWEST reflection copy, the one the Student Progress Tracker's "🚪 My assessments address"
+   tab names and the hub's My assessments door opens (§front-door). Only that copy keeps My assessments ready and runs the
+   newest code: the address typed once as TRACKER_APP_URL goes on naming an older copy, where a teacher waited about 27 s (no
+   ready data) or 57.7 s (older code), against the loading card at about 5 s and the marks at about 15 s on the newest copy
+   (Biology Hub/docs/BRIEF-my-assessments-first-stage.md §1, §8). TRACKER_APP_URL is the fallback: no tracker, no tab, no
+   address in it, or a read that fails. The answer is kept 10 minutes in the script cache (one item, no pupil's data; "-" for
+   none), so the Students tab opens the tracker at most once in that time. Who may open a pupil's page is still each reflection
+   copy's own decision (_serveDashboardPage_). */
+function _studentsTrackerBase_() {
+  var cache = null, CK = 'trk:door', got = null;
+  try { cache = CacheService.getScriptCache(); got = cache.get(CK); } catch (e) { cache = null; got = null; }
+  if (got == null) {
+    got = '';
+    try { var id = _trackerId_(); if (id) got = _frontDoorUrl_(SpreadsheetApp.openById(id)); } catch (e) { got = ''; }
+    got = String(got || '').replace(/\?.*$/, '');
+    if (!_isExecUrl_(got)) got = '';
+    try { if (cache) cache.put(CK, got || '-', 600); } catch (e) {}
+  }
+  return (got && got !== '-') ? got : _trackerAppUrl_();
 }
 
 function _esc_(s) {
